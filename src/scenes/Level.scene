@@ -1,0 +1,110 @@
+{
+    "id": "01aefa93-6044-4159-8358-7e91310aa05f",
+    "sceneType": "SCENE",
+    "settings": {
+        "exportClass": true,
+        "autoImport": true,
+        "importFileExtension": true,
+        "preloadPackFiles": [],
+        "createMethodName": "editorCreate",
+        "sceneKey": "Level",
+        "borderWidth": 1080,
+        "borderHeight": 1920
+    },
+    "displayList": [
+        {
+            "type": "Image",
+            "id": "7d5827fd-34f6-473f-90e0-b9424a51d5fa",
+            "label": "dino",
+            "scope": "CLASS",
+            "hitArea.shape": "RECTANGLE",
+            "hitArea.width": 250,
+            "hitArea.height": 250,
+            "texture": {
+                "key": "dino"
+            },
+            "x": 540,
+            "y": 288,
+            "list": [
+                {
+                    "prefabId": "5967fa3c-02aa-4048-9aeb-55243d2ffc72",
+                    "id": "35d123d5-9509-4638-90ec-1b1fb9b2b36a",
+                    "label": "screenAnchor"
+                }
+            ]
+        },
+        {
+            "type": "Text",
+            "id": "b2b3dbd5-2106-41fa-8a04-9b511e3401a9",
+            "label": "welcome",
+            "scope": "CLASS",
+            "x": 540,
+            "y": 478,
+            "originX": 0.5,
+            "originY": 0.5,
+            "text": "THIS IS REGULAR TEXT",
+            "fontFamily": "Lato-Bold",
+            "fontSize": "30px",
+            "list": [
+                {
+                    "prefabId": "5967fa3c-02aa-4048-9aeb-55243d2ffc72",
+                    "id": "bdebcbff-19db-42aa-8c40-d557c8ff26fa",
+                    "label": "screenAnchor_1"
+                }
+            ]
+        },
+        {
+            "prefabId": "0408176d-cee7-4226-ab81-2cc48ffffbb1",
+            "id": "db9907f4-170b-45fd-a0e9-b7ff4cfadff4",
+            "unlock": [
+                "x",
+                "y",
+                "textValue",
+                "debug",
+                "textType"
+            ],
+            "label": "text",
+            "textValue": "THIS IS DOM TEXT",
+            "debug": false,
+            "textType": "DOM",
+            "x": 540,
+            "y": 535,
+            "list": [
+                {
+                    "prefabId": "5967fa3c-02aa-4048-9aeb-55243d2ffc72",
+                    "id": "4e9107f6-fb63-4b03-bedb-81ecf7df31db",
+                    "label": "screenAnchor_2"
+                }
+            ]
+        },
+        {
+            "prefabId": "f5ea3016-b01a-459d-9eb4-72d947ea4675",
+            "id": "daad26f1-19cc-481f-9a13-7429fa59acad",
+            "unlock": [
+                "x",
+                "y"
+            ],
+            "label": "musicManager",
+            "x": 0,
+            "y": 0
+        },
+        {
+            "prefabId": "af344b25-e35f-43a0-9b59-0e9bb5365062",
+            "id": "af7a3849-2296-454e-9c15-b563d5f0e85d",
+            "unlock": [
+                "x",
+                "y"
+            ],
+            "label": "stateManager",
+            "x": 0,
+            "y": 0
+        }
+    ],
+    "plainObjects": [],
+    "meta": {
+        "app": "Phaser Editor - Scene Editor",
+        "url": "https://phaser.io/editor",
+        "contentType": "phasereditor2d.core.scene.SceneContentType",
+        "version": 5
+    }
+}
