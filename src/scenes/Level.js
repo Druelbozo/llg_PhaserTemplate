@@ -52,10 +52,12 @@ export default class Level extends Phaser.Scene {
 		// musicManager
 		const musicManager = new MusicManager(this, 0, 0);
 		this.add.existing(musicManager);
+		this.musicManager = musicManager;
 
 		// stateManager
 		const stateManager = new StateManager(this, 0, 0);
 		this.add.existing(stateManager);
+		this.stateManager = stateManager;
 
 		// text (prefab fields)
 		text.textValue = "THIS IS DOM TEXT";

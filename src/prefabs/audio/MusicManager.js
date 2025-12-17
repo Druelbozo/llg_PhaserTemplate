@@ -19,7 +19,7 @@ export default class MusicManager extends Phaser.GameObjects.Container {
 		playAudio.audio = "music";
 		playAudio.loop = true;
 		playAudio.channel = "music";
-		playAudio.playOnAwake = true;
+		playAudio.playOnAwake = false; // Disabled by default since no audio files exist
 		playAudio.fadeIn = true;
 
 		/* START-USER-CTR-CODE */

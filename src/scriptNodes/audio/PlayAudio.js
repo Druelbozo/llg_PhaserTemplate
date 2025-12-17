@@ -3,7 +3,7 @@
 
 /* START OF COMPILED CODE */
 
-import ScriptNode from "../../phaserjs_editor_scripts_base/ScriptNode.js";
+import ScriptNode from "../../../phaserjs_editor_scripts_base/ScriptNode.js";
 /* START-USER-IMPORTS */
 /* END-USER-IMPORTS */
 
@@ -36,6 +36,17 @@ export default class PlayAudio extends ScriptNode {
 
 	execute()
 	{
+		if (!this.scene.musicManager) {
+			console.error(`[PlayAudio] musicManager not found on scene. Make sure MusicManager is created and assigned to scene.musicManager before PlayAudio tries to use it.`);
+			return;
+		}
+		
+		// Check if audio exists in cache (Phaser 3 uses cache.audio.exists)
+		if (!this.scene.cache.audio.exists(this.audio)) {
+			console.warn(`[PlayAudio] Audio key "${this.audio}" not found in cache. Make sure the audio is loaded before trying to play it.`);
+			return;
+		}
+		
 		let soundObject = this.scene.musicManager.addSound(this.channel,this.audio);
 		soundObject.setLoop(this.loop);
 
