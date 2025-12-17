@@ -190,6 +190,12 @@ export default class Preload extends Phaser.Scene {
 	{
 		//IMAGES
 		if (themeData.images && typeof themeData.images === 'object') {
+			// Handle simple background structure (images.background.imageKey)
+			if (themeData.images.background && themeData.images.background.imageKey) {
+				this.loadSimpleBackground(themeData.images.background);
+			}
+			
+			// Handle structured images with type: "image" (backward compatibility)
 			for (const value of Object.values(themeData.images))
 			{
 				if (value && typeof value === 'object' && value.type === "image")
@@ -205,6 +211,35 @@ export default class Preload extends Phaser.Scene {
 				this.loadAudio(value, themeData);
 			}
 		}
+	}
+
+	loadSimpleBackground(backgroundConfig)
+	{
+		if (!backgroundConfig.imageKey || backgroundConfig.imageKey === "")
+		{
+			console.log(`[Preload] Skipping background: imageKey is empty`);
+			return;
+		}
+
+		const textureKey = 'background';
+		this._themeImageKeys.add(textureKey);
+		this._themeImagesTotal++;
+		console.log(`[Preload] 📦 Queued background image: "${textureKey}" (imageKey: "${backgroundConfig.imageKey}")`);
+
+		let imagePath = "";
+
+		if (backgroundConfig.imageKey.startsWith('http')) 
+		{
+			imagePath = backgroundConfig.imageKey;
+		}
+		else 
+		{	
+			// Loading locally from assets/Images/backgrounds/
+			const cacheBuster = Date.now();
+			imagePath = `assets/Images/backgrounds/${backgroundConfig.imageKey}.png?t=${cacheBuster}`;
+		}
+
+		this.load.image(textureKey, imagePath);
 	}
 
 	loadImage(value, themeData)

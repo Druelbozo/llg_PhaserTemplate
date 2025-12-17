@@ -9,10 +9,12 @@
  */
 
 import defaultConfig from './default.js';
+import testConfig from './test.js';
 
 
 const AVAILABLE_CONFIGS = {
     'default': defaultConfig,
+    'test': testConfig,
 };
 
 function getSelectedConfigName() {
@@ -31,11 +33,11 @@ function getSelectedConfigName() {
     } catch (_) {
         // In non-browser contexts, fall through to default
     }
-    return 'default';
+    return 'test';
 }
 
 const selectedName = getSelectedConfigName();
-const gameConfig = AVAILABLE_CONFIGS[selectedName] || AVAILABLE_CONFIGS['default'];
+const gameConfig = AVAILABLE_CONFIGS[selectedName];
 
 export default gameConfig;
 

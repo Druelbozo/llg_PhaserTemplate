@@ -8,6 +8,7 @@ import Text from "../prefabs/ui/Text.js";
 import MusicManager from "../prefabs/audio/MusicManager.js";
 import StateManager from "../prefabs/game/StateManager.js";
 /* START-USER-IMPORTS */
+import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -82,6 +83,19 @@ export default class Level extends Phaser.Scene {
 	create() {
 
 		this.editorCreate();
+
+		// Load and scale background if available
+		if (this.textures.exists('background')) {
+			const centerX = this.scale.width / 2;
+			const centerY = this.scale.height / 2;
+			this.background = this.add.image(centerX, centerY, 'background');
+			this.background.setOrigin(0.5, 0.5);
+			this.background.setDepth(-1000);
+			
+			// Initialize background scaling service for automatic resize scaling
+			this.backgroundScalingService = new BackgroundScalingService(this);
+			this.backgroundScalingService.startAutoScaling(this.background);
+		}
 
 		this.dino.on("pointerdown", () => {
 
