@@ -191,6 +191,35 @@ export default class ButtonHelper {
             buttonY = scene.scale.height - insetY;
         }
 
+        // Pre-calculate all button widths for group centering
+        const buttonWidths = [];
+        for (let i = 0; i < buttonConfigs.length; i++) {
+            const buttonConfig = buttonConfigs[i];
+            const aspectRatio = buttonConfig.aspectRatio || 1.0;
+            const buttonUseNineSlice = buttonConfig.useNineSlice !== undefined ? buttonConfig.useNineSlice : useNineSlice;
+            const buttonStartScale = buttonConfig.startScale !== undefined ? buttonConfig.startScale : startScale;
+            const buttonHeightPercent = buttonConfig.heightPercent !== undefined ? buttonConfig.heightPercent : heightPercent;
+            
+            let buttonWidth;
+            if (buttonUseNineSlice) {
+                buttonWidth = baseHeight * aspectRatio * buttonStartScale;
+            } else {
+                const calcButtonHeight = buttonHeightPercent ? scene.scale.height * buttonHeightPercent : baseHeight;
+                buttonWidth = calcButtonHeight * aspectRatio;
+            }
+            buttonWidths.push(buttonWidth);
+        }
+
+        // Calculate total group width (sum of all button widths + spacing between them)
+        let totalGroupWidth = 0;
+        for (let i = 0; i < buttonWidths.length; i++) {
+            totalGroupWidth += buttonWidths[i];
+            if (i < buttonWidths.length - 1) {
+                // Add spacing between buttons (based on button height)
+                totalGroupWidth += buttonSpacing;
+            }
+        }
+
         // Process each button config
         for (let i = 0; i < buttonConfigs.length; i++) {
             const buttonConfig = buttonConfigs[i];
@@ -206,16 +235,8 @@ export default class ButtonHelper {
             // Use textScale from button config if provided, otherwise use layout default
             const buttonTextScale = buttonConfig.textScale !== undefined ? buttonConfig.textScale : textScale;
 
-            // Calculate button width based on button type
-            let buttonWidth;
-            if (buttonUseNineSlice) {
-                // 9-slice: use baseHeight and startScale
-                buttonWidth = baseHeight * aspectRatio * buttonStartScale;
-            } else {
-                // Programmatic: use heightPercent
-                const buttonHeight = buttonHeightPercent ? scene.scale.height * buttonHeightPercent : baseHeight;
-                buttonWidth = buttonHeight * aspectRatio;
-            }
+            // Use pre-calculated button width
+            const buttonWidth = buttonWidths[i];
 
             // Calculate horizontal position
             let buttonX;
@@ -226,7 +247,11 @@ export default class ButtonHelper {
                 } else if (anchor === 'right') {
                     buttonX = scene.scale.width - (buttonWidth / 2) - insetY;
                 } else { // 'center'
-                    buttonX = scene.scale.width / 2;
+                    // Center the entire button group, not just the first button
+                    // Group left edge = screen center - total group width / 2
+                    // First button center = group left edge + first button width / 2
+                    const groupLeftEdge = (scene.scale.width / 2) - (totalGroupWidth / 2);
+                    buttonX = groupLeftEdge + (buttonWidth / 2);
                 }
             } else {
                 // Subsequent buttons: position relative to previous button
