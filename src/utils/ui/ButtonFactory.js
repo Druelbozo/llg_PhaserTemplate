@@ -413,14 +413,11 @@ export default class ButtonFactory {
             // Get font from theme if available
             let themeFontFamily = "Lato-Bold";
             
-            if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.text) {
-                const themeText = scene.themeData.themeColors.text;
-                if (themeText.fontFamily) {
-                    // Use fontFamily directly - no fontWeight mapping needed
-                    // For local fonts: use specific family name (e.g., "Lato-Bold", "Lato-Black")
-                    // For Google fonts: use base name (e.g., "Cinzel") - weight is determined by fonts.google[].weights array
-                    themeFontFamily = FontUtils.getSafeFontFamilySync(themeText.fontFamily);
-                }
+            if (scene.themeData && scene.themeData.buttons && scene.themeData.buttons.fontFamily) {
+                // Use fontFamily directly - no fontWeight mapping needed
+                // For local fonts: use specific family name (e.g., "Lato-Bold", "Lato-Black")
+                // For Google fonts: use base name (e.g., "Cinzel") - weight is determined by fonts.google[].weights array
+                themeFontFamily = FontUtils.getSafeFontFamilySync(scene.themeData.buttons.fontFamily);
             }
 
             // Calculate fontSize based on textScale if provided, otherwise use default based on isLarge
@@ -556,8 +553,8 @@ export default class ButtonFactory {
 
         // Get tint color from theme
         let tintColor = "#5700b9"; // Default fallback
-        if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.buttonColor) {
-            tintColor = scene.themeData.themeColors.buttonColor;
+        if (scene.themeData && scene.themeData.buttons && scene.themeData.buttons.color) {
+            tintColor = scene.themeData.buttons.color;
         }
 
         // Create gradient background
@@ -611,11 +608,8 @@ export default class ButtonFactory {
             // Get font from theme if available
             let themeFontFamily = "Lato-Bold";
             
-            if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.text) {
-                const themeText = scene.themeData.themeColors.text;
-                if (themeText.fontFamily) {
-                    themeFontFamily = FontUtils.getSafeFontFamilySync(themeText.fontFamily);
-                }
+            if (scene.themeData && scene.themeData.buttons && scene.themeData.buttons.fontFamily) {
+                themeFontFamily = FontUtils.getSafeFontFamilySync(scene.themeData.buttons.fontFamily);
             }
 
             // Calculate fontSize based on textScale if provided
@@ -644,9 +638,9 @@ export default class ButtonFactory {
             container.add(textObj);
             content = textObj;
 
-            // Apply buttonContentColor if available
-            if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.buttonContentColor) {
-                const contentColorHex = scene.themeData.themeColors.buttonContentColor.replace("#", "").substring(0, 6);
+            // Apply contentColor if available
+            if (scene.themeData && scene.themeData.buttons && scene.themeData.buttons.contentColor) {
+                const contentColorHex = scene.themeData.buttons.contentColor.replace("#", "").substring(0, 6);
                 const contentColorTint = parseInt(contentColorHex, 16);
                 textObj.setTint(contentColorTint);
             }
@@ -674,9 +668,9 @@ export default class ButtonFactory {
                 secondaryTextObj.setStyle(defaultSecondaryStyle);
                 container.add(secondaryTextObj);
                 
-                // Apply buttonContentColor to secondary text if available
-                if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.buttonContentColor) {
-                    const contentColorHex = scene.themeData.themeColors.buttonContentColor.replace("#", "").substring(0, 6);
+                // Apply contentColor to secondary text if available
+                if (scene.themeData && scene.themeData.buttons && scene.themeData.buttons.contentColor) {
+                    const contentColorHex = scene.themeData.buttons.contentColor.replace("#", "").substring(0, 6);
                     const contentColorTint = parseInt(contentColorHex, 16);
                     secondaryTextObj.setTint(contentColorTint);
                 }

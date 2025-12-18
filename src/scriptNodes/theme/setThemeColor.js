@@ -40,18 +40,18 @@ export default class setThemeColor extends ScriptNode {
 		}
 
 
-		let hex = theme.themeColors.buttonColor.replace("#", "").substring(0,6)
+		let hex = theme.buttons.color.replace("#", "").substring(0,6)
 		let tint = parseInt(hex, 16);
 
-		console.log('[setThemeColor] Applying buttonColor:', hex, 'tint:', tint, 'to object:', this.gameObject.type, this.gameObject.label || 'no label');
+		console.log('[setThemeColor] Applying button color:', hex, 'tint:', tint, 'to object:', this.gameObject.type, this.gameObject.label || 'no label');
 		
 		if(this.objectType == "Image") this.gameObject.setTint(tint);
 		if(this.objectType == "Text") this.gameObject.setTint(tint);
 		if(this.objectType == "Shape") this.gameObject.setFillStyle(tint);
 
-		// Apply buttonContentColor to Image and Text children if it exists
-		if (theme.themeColors && theme.themeColors.buttonContentColor) {
-			console.log('[setThemeColor] buttonContentColor found:', theme.themeColors.buttonContentColor);
+		// Apply contentColor to Image and Text children if it exists
+		if (theme.buttons && theme.buttons.contentColor) {
+			console.log('[setThemeColor] contentColor found:', theme.buttons.contentColor);
 			// Try to find the container - first try parent, then try to find it in the scene
 			let buttonContainer = this.gameObject.parent;
 			console.log('[setThemeColor] Parent container:', buttonContainer ? (buttonContainer.type + ' ' + (buttonContainer.label || 'no label')) : 'null');
@@ -98,14 +98,14 @@ export default class setThemeColor extends ScriptNode {
 						child.text.includes("Balance:")
 					));
 
-				// Only apply buttonContentColor if this is NOT the balance container
+				// Only apply contentColor if this is NOT the balance container
 				if (!isBalanceContainer) {
-					const contentColorHex = theme.themeColors.buttonContentColor.replace("#", "");
+					const contentColorHex = theme.buttons.contentColor.replace("#", "");
 					const contentColorHex6 = contentColorHex.substring(0, 6);
 					const contentColorTint = parseInt(contentColorHex6, 16);
 					const contentColorHexString = `#${contentColorHex6}`;
 
-					console.log('[setThemeColor] Applying buttonContentColor:', contentColorHexString, 'tint:', contentColorTint);
+					console.log('[setThemeColor] Applying contentColor:', contentColorHexString, 'tint:', contentColorTint);
 
 					// Iterate through all children of the button container
 					if (buttonContainer.list && buttonContainer.list.length > 0) {

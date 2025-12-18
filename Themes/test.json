@@ -26,11 +26,9 @@
       "imageKey": "background-cloth-plain"
     }
   },
-  "themeColors": {
-    "buttonColor": "#5700b9",
-    "buttonContentColor": "#ffffff",
-    "text": {
-      "fontFamily": "Lato-Bold"
-    }
+  "buttons": {
+    "color": "#5700b9",
+    "contentColor": "#ffffff",
+    "fontFamily": "Lato-Bold"
   }
 }
