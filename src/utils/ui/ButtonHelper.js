@@ -137,7 +137,7 @@ export default class ButtonHelper {
      * @param {string} [layoutOptions.anchor='center'] - Horizontal alignment: 'center' | 'left' | 'right'
      * @param {string} [layoutOptions.verticalPosition='bottom'] - Vertical position: 'top' | 'center' | 'bottom'
      * @param {number} [layoutOptions.insetY=0] - Vertical inset from edge
-     * @param {number} [layoutOptions.buttonSpacing=30] - Horizontal spacing between buttons
+     * @param {number} [layoutOptions.buttonSpacingPercent=0.1] - Horizontal spacing between buttons as percentage of button height (e.g., 0.1 = 10%)
      * @param {number} [layoutOptions.startScale=1.0] - Default scale for all buttons (9-slice only)
      * @param {number} [layoutOptions.heightPercent] - Button height as percentage of screen height (programmatic only, e.g., 0.1 = 10%)
      * @param {number} [layoutOptions.cornerRadius=0.125] - Corner radius for programmatic buttons (multiplier 0-1 or absolute >1)
@@ -157,7 +157,7 @@ export default class ButtonHelper {
             anchor = 'center',
             verticalPosition = 'bottom',
             insetY = 0,
-            buttonSpacing = 30,
+            buttonSpacingPercent = 0.1,
             startScale = 1.0,
             heightPercent,
             cornerRadius = 0.125,
@@ -169,6 +169,17 @@ export default class ButtonHelper {
 
         const buttonResults = [];
         const baseHeight = 150; // Base button height from ButtonFactory (9-slice only)
+        
+        // Calculate button height for spacing calculation (all buttons have the same height)
+        let buttonHeight;
+        if (useNineSlice) {
+            buttonHeight = baseHeight * startScale;
+        } else {
+            buttonHeight = heightPercent ? scene.scale.height * heightPercent : baseHeight;
+        }
+        
+        // Calculate actual spacing based on button height and percentage
+        const buttonSpacing = buttonHeight * buttonSpacingPercent;
 
         // Calculate vertical position
         let buttonY;
@@ -225,16 +236,21 @@ export default class ButtonHelper {
                     const prevAspectRatio = prevConfig.aspectRatio || 1.0;
                     const prevUseNineSlice = prevConfig.useNineSlice !== undefined ? prevConfig.useNineSlice : useNineSlice;
                     let prevButtonWidth;
+                    // Calculate previous button's height for spacing (use same logic as current button)
+                    let prevButtonHeight;
                     if (prevUseNineSlice) {
                         const prevStartScale = prevConfig.startScale !== undefined ? prevConfig.startScale : startScale;
-                        prevButtonWidth = baseHeight * prevAspectRatio * prevStartScale;
+                        prevButtonHeight = baseHeight * prevStartScale;
+                        prevButtonWidth = prevButtonHeight * prevAspectRatio;
                     } else {
                         const prevHeightPercent = prevConfig.heightPercent !== undefined ? prevConfig.heightPercent : heightPercent;
-                        const prevButtonHeight = prevHeightPercent ? scene.scale.height * prevHeightPercent : baseHeight;
+                        prevButtonHeight = prevHeightPercent ? scene.scale.height * prevHeightPercent : baseHeight;
                         prevButtonWidth = prevButtonHeight * prevAspectRatio;
                     }
                     
-                    buttonX = prevButtonResult.container.x + (prevButtonWidth / 2) + buttonSpacing + (buttonWidth / 2);
+                    // Calculate spacing based on previous button's height
+                    const calculatedSpacing = prevButtonHeight * buttonSpacingPercent;
+                    buttonX = prevButtonResult.container.x + (prevButtonWidth / 2) + calculatedSpacing + (buttonWidth / 2);
                 } else {
                     // Fallback: position relative to center
                     buttonX = (scene.scale.width / 2) + buttonWidth / 2 + buttonSpacing;

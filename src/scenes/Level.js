@@ -190,7 +190,7 @@ export default class Level extends Phaser.Scene {
 			anchor: 'center',
 			verticalPosition: 'bottom',
 			insetY: 20,
-			buttonSpacing: 30,
+			buttonSpacingPercent: 0.1,
 			//startScale: 0.75,
 			heightPercent: 0.1,
 			cornerRadius: 0.3,

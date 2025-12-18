@@ -219,7 +219,7 @@ const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, {
     anchor: 'center',           // Horizontal alignment: 'center' | 'left' | 'right'
     verticalPosition: 'bottom',  // Vertical position: 'top' | 'center' | 'bottom'
     insetY: 20,                 // Vertical inset from edge
-    buttonSpacing: 30,          // Horizontal spacing between buttons
+    buttonSpacingPercent: 0.1,  // Horizontal spacing as 10% of button height
     heightPercent: 0.1,         // Button height as 10% of screen height (programmatic only)
     cornerRadius: 0.125,        // Corner radius (12.5% of height for programmatic)
     useNineSlice: false,        // Use programmatic buttons (default) or 9-slice (legacy)
@@ -533,7 +533,9 @@ ButtonHelper.registerButtonsWithDefaults(
 - **`anchor`** (string): Horizontal alignment. `'center'` | `'left'` | `'right'`. Default: `'center'`
 - **`verticalPosition`** (string): Vertical position. `'top'` | `'center'` | `'bottom'`. Default: `'bottom'`
 - **`insetY`** (number): Vertical inset from edge. Default: `0`
-- **`buttonSpacing`** (number): Horizontal spacing between buttons. Default: `30`
+- **`buttonSpacingPercent`** (number): Horizontal spacing between buttons as percentage of button height. Default: `0.1` (10%)
+  - Example: `0.1` = spacing is 10% of button height
+  - Scales proportionally with button size
 - **`heightPercent`** (number): Button height as percentage of screen height (programmatic only). Default: `0.1`
 - **`cornerRadius`** (number): Corner radius for programmatic buttons. Default: `0.125`
 - **`useNineSlice`** (boolean): Use 9-slice system (legacy). Default: `false`
@@ -625,7 +627,7 @@ create() {
         anchor: 'center',
         verticalPosition: 'bottom',
         insetY: 20,
-        buttonSpacing: 30,
+        buttonSpacingPercent: 0.1, // 10% of button height
         heightPercent: 0.1,        // 10% of screen height (programmatic)
         cornerRadius: 0.125,        // 12.5% of height (programmatic)
         useNineSlice: false,        // Use programmatic buttons
