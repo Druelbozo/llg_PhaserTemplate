@@ -6,10 +6,22 @@
  */
 
 export default class ButtonManager {
-    constructor(scene) {
+    constructor(scene, defaultConfig = {}) {
         this.scene = scene;
         this.buttons = new Map(); // Track all managed buttons
         this.isMouseTracking = false;
+        
+        // Set default configuration for all buttons
+        this.defaultConfig = {
+            hoverBrightness: 0.2,
+            pressDarkness: 0.2,
+            hoverScale: 1.05,
+            clickScale: 0.95,
+            disabledOpacity: 0.4,
+            hoverDuration: 200,
+            clickDuration: 100,
+            ...defaultConfig // Allow override of defaults
+        };
         
         // Bind methods to preserve context
         this.handlePointerMove = this.handlePointerMove.bind(this);
@@ -55,17 +67,20 @@ export default class ButtonManager {
             return null;
         }
 
+        // Merge provided config with defaults
+        const mergedConfig = Object.assign({}, this.defaultConfig, config);
+        
         const {
             onClick,
-            hoverBrightness = 0.2,
-            pressDarkness = 0.2,
-            hoverScale = 1.05,
-            clickScale = 0.95,
-            disabledOpacity = 0.4,
-            hoverDuration = 200,
-            clickDuration = 100,
+            hoverBrightness,
+            pressDarkness,
+            hoverScale,
+            clickScale,
+            disabledOpacity,
+            hoverDuration,
+            clickDuration,
             id
-        } = config;
+        } = mergedConfig;
 
         const buttonId = id || buttonResult.label || `button_${Date.now()}`;
         const container = buttonResult.container;
