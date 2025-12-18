@@ -191,7 +191,10 @@ export default class Level extends Phaser.Scene {
 			verticalPosition: 'bottom',
 			insetY: 20,
 			buttonSpacing: 30,
-			startScale: 0.75,
+			//startScale: 0.75,
+			heightPercent: 0.1,
+			cornerRadius: 0.3,
+			useNineSlice: false,
 			origin: { x: 0.5, y: 1.0 },
 			iconScale: 0.8,
 			textScale: 0.5

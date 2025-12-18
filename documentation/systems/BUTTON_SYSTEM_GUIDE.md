@@ -44,10 +44,12 @@ flowchart TD
 ### Component Responsibilities
 
 **ButtonFactory**:
-- Creates physical button structure (Container, NineSlice, Content)
-- Attaches theme script nodes
-- Handles sizing via `aspectRatio`
-- Returns standardized result object
+- Creates physical button structure (Container, Background, Content)
+- Supports two button creation methods:
+  - **Programmatic** (default): Creates gradient buttons with rounded corners using HTML5 Canvas
+  - **9-Slice** (legacy): Uses `Btn_Main` texture with theme script nodes
+- Handles sizing via `aspectRatio` and `heightPercent` (programmatic) or `startScale` (9-slice)
+- Returns standardized result object with either `background` (programmatic) or `nineslice` (9-slice)
 
 **ButtonHelper**:
 - Simplifies find-or-create pattern
@@ -63,7 +65,21 @@ flowchart TD
 
 ### Button Structure
 
-Each button created by the system consists of:
+Buttons can be created using two methods:
+
+#### Programmatic Buttons (Default)
+Programmatic buttons use HTML5 Canvas to create gradient backgrounds with rounded corners:
+
+```
+Container (button container)
+├── Sprite (gradient background - tinted by theme)
+└── Content
+    ├── Image (for icon buttons)
+    └── OR Text (for text buttons)
+```
+
+#### 9-Slice Buttons (Legacy)
+9-slice buttons use a texture with theme script nodes:
 
 ```
 Container (button container)
@@ -84,14 +100,20 @@ Container (button container)
 **Purpose**: Creates the physical button structure with standardized components.
 
 **Key Features**:
-- Creates Container, NineSlice background, and content (icon/text)
+- Creates Container, Background (programmatic Sprite or 9-slice NineSlice), and content (icon/text)
+- **Programmatic buttons** (default): Gradient backgrounds with rounded corners, tinted by theme
+- **9-slice buttons** (legacy): `Btn_Main` texture with theme script nodes
 - Supports `aspectRatio` for flexible sizing (1.0 = square, 2.0 = 2x wide, etc.)
-- Automatic theme script node attachment
+- Supports `heightPercent` for programmatic buttons (percentage of screen height)
+- Supports `cornerRadius` for programmatic buttons (rounded corners)
+- Supports `iconScale` and `textScale` for content sizing
 - Phaser Editor compatible (can generate scene file definitions)
 
 **Main Method**: `createButton(scene, config)`
 
-**Returns**: `{container, nineslice, content, label}`
+**Returns**: `{container, background|nineslice, content, label}` 
+- `background`: Sprite (for programmatic buttons)
+- `nineslice`: NineSlice (for 9-slice buttons)
 
 ### ButtonHelper
 
@@ -198,24 +220,28 @@ const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, {
     verticalPosition: 'bottom',  // Vertical position: 'top' | 'center' | 'bottom'
     insetY: 20,                 // Vertical inset from edge
     buttonSpacing: 30,          // Horizontal spacing between buttons
-    startScale: 0.75,           // Scale all buttons to 75% of base size
-    origin: { x: 0.5, y: 1.0 } // Bottom-center origin for positioning
+    heightPercent: 0.1,         // Button height as 10% of screen height (programmatic only)
+    cornerRadius: 0.125,        // Corner radius (12.5% of height for programmatic)
+    useNineSlice: false,        // Use programmatic buttons (default) or 9-slice (legacy)
+    origin: { x: 0.5, y: 1.0 }, // Bottom-center origin for positioning
+    iconScale: 0.8,             // Icon scale relative to button size
+    textScale: 0.5              // Text scale relative to button height
 });
 ```
 
-### Step 4: Emit Theme Event
+### Step 4: Emit Theme Event (9-Slice Only)
 
-Emit the `onGameInitalized` event so theme script nodes can apply colors:
+For 9-slice buttons, emit the `onGameInitalized` event so theme script nodes can apply colors. Programmatic buttons don't need this:
 
 ```javascript
 if (this.themeData) {
-    this.events.emit("onGameInitalized");
+    this.events.emit("onGameInitalized");  // Only needed for 9-slice buttons
 }
 ```
 
 ### Step 5: Register Buttons with ButtonManager
 
-Register buttons after theme colors are applied (use a short delay):
+Register buttons with ButtonManager. For 9-slice buttons, use a short delay to ensure theme colors are applied first:
 
 ```javascript
 // Define onClick callbacks
@@ -234,28 +260,60 @@ const onClickCallbacks = {
     }
 };
 
-// Register all buttons with ButtonManager (after theme applies)
-this.time.delayedCall(50, () => {
+// Register all buttons with ButtonManager
+// For 9-slice buttons, use delayedCall to ensure theme applies first
+// For programmatic buttons, can register immediately
+if (useNineSlice) {
+    this.time.delayedCall(50, () => {
+        ButtonHelper.registerButtonsWithDefaults(
+            this.buttonManager,
+            buttonResults,
+            onClickCallbacks
+        );
+    });
+} else {
+    // Programmatic buttons - no delay needed
     ButtonHelper.registerButtonsWithDefaults(
         this.buttonManager,
         buttonResults,
         onClickCallbacks
     );
-});
+}
 ```
 
 ## Theme System Integration
 
 ### How Theme Styling Works
 
-The button system integrates seamlessly with the theme system through script nodes:
+The button system integrates seamlessly with the theme system through different mechanisms depending on button type:
 
+#### 9-Slice Buttons (Legacy)
 1. **ButtonFactory** attaches `OnAwake` → `OnEvent` → `setThemeColor` script node chain to the button's NineSlice
 2. **OnEvent** listens for `"onGameInitalized"` event from `scene.events`
-3. **setThemeColor** executes when the event fires and applies theme colors
+3. **setThemeColor** executes when the event fires and applies theme colors via `setTint()`
+
+#### Programmatic Buttons (Default)
+1. **ButtonFactory** creates gradient background using HTML5 Canvas
+2. Gradient stops are tinted with `themeColors.buttonColor` during creation
+3. No script nodes needed - tinting is applied directly to the gradient
 
 ### Theme Color Application Flow
 
+#### Programmatic Buttons (Default)
+```
+Theme JSON File
+    └─> themeColors.buttonColor (#5700b9)
+        └─> Tints gradient stops during Canvas creation
+            └─> Creates purple gradient button background
+
+    └─> themeColors.buttonContentColor (#ffffff)
+        └─> Applied to Image children via setTint()
+            └─> Creates white icons
+        └─> Applied to Text children via setTint()
+            └─> Creates white text
+```
+
+#### 9-Slice Buttons (Legacy)
 ```
 Theme JSON File
     └─> themeColors.buttonColor (#5700b9)
@@ -275,10 +333,15 @@ Buttons receive styling through two theme color properties:
 
 #### 1. Button Background Color (`buttonColor`)
 
-- **Applied to**: `Btn_Main` NineSlice background
-- **Method**: `setTint(tintValue)`
-- **Purpose**: Creates the button's background color
-- **Example**: `#5700b9` (purple) → Purple button background
+- **Programmatic buttons**: Applied to gradient stops during Canvas creation
+  - **Method**: `ColorUtils.tintColor()` tints each gradient stop
+  - **Purpose**: Creates the button's gradient background color
+  - **Example**: `#5700b9` (purple) → Purple gradient button background
+  
+- **9-slice buttons**: Applied to `Btn_Main` NineSlice background
+  - **Method**: `setTint(tintValue)`
+  - **Purpose**: Creates the button's background color
+  - **Example**: `#5700b9` (purple) → Purple button background
 
 #### 2. Button Content Color (`buttonContentColor`)
 
@@ -304,20 +367,48 @@ Theme files define button colors in `themeColors`:
 
 ### Theme Application Timing
 
-Theme colors are applied when:
+Theme colors are applied differently depending on button type:
 
+#### Programmatic Buttons (Default)
+1. **During creation**: `buttonColor` is applied to gradient stops when the button is created
+2. **Content tinting**: `buttonContentColor` is applied to icons/text when the button is created
+3. **No event needed**: Tinting happens directly, no script nodes or events required
+
+#### 9-Slice Buttons (Legacy)
 1. **Scene awakens**: `OnAwake` script node fires
 2. **Event emission**: `"onGameInitalized"` event is emitted from `scene.events`
 3. **Script execution**: `setThemeColor` script node executes
 4. **Color application**: Colors are applied to NineSlice and content
 
-**Important**: Buttons must be created **before** `"onGameInitalized"` is emitted, so the script nodes can set up their event listeners.
+**Important**: For 9-slice buttons, they must be created **before** `"onGameInitalized"` is emitted, so the script nodes can set up their event listeners. Programmatic buttons don't require this.
 
 ### Complete Theme Integration Example
 
+#### Programmatic Buttons (Default)
+```javascript
+// 1. Create buttons (tinting applied during creation)
+const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, {
+    heightPercent: 0.1,
+    cornerRadius: 0.125,
+    useNineSlice: false  // Programmatic buttons
+});
+// buttonColor is already applied to gradient during creation
+// buttonContentColor is already applied to icons/text during creation
+
+// 2. Register with ButtonManager (no delay needed)
+ButtonHelper.registerButtonsWithDefaults(
+    this.buttonManager,
+    buttonResults,
+    onClickCallbacks
+);
+```
+
+#### 9-Slice Buttons (Legacy)
 ```javascript
 // 1. Create buttons (script nodes attached)
-const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, layoutOptions);
+const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, {
+    useNineSlice: true  // 9-slice buttons
+});
 
 // 2. Emit theme event (script nodes execute)
 if (this.themeData) {
@@ -353,7 +444,8 @@ ButtonManager uses a global pointer event system with custom hit detection:
 ButtonManager uses custom hit detection that:
 - Calculates world positions by traversing parent container chain
 - Works with buttons in nested containers (unlike Phaser's default system)
-- Uses button dimensions from the nineslice for accurate bounds
+- Uses button dimensions from the background (Sprite or NineSlice) for accurate bounds
+- Supports both programmatic (Sprite) and 9-slice (NineSlice) button types
 
 ### Visual Effects
 
@@ -402,26 +494,38 @@ ButtonHelper.registerButtonsWithDefaults(
 
 #### Size and Position
 - **`aspectRatio`** (number): Button aspect ratio (width/height). Default: `1.0`
-  - `1.0` = square (150x150)
-  - `2.0` = 2x wide (300x150)
-  - `3.0` = 3x wide (450x150)
-- **`startScale`** (number): Initial scale multiplier. Default: `1.0`
+  - `1.0` = square
+  - `2.0` = 2x wide
+  - `3.0` = 3x wide
+- **`useNineSlice`** (boolean): Use 9-slice system (legacy). Default: `false` (programmatic)
+- **`heightPercent`** (number): Button height as percentage of screen height (programmatic only). Default: `0.1` (10%)
+  - Example: `0.1` = 10% of screen height
+  - Width is calculated as `height * aspectRatio`
+- **`cornerRadius`** (number): Corner radius for programmatic buttons. Default: `0.125`
+  - Multiplier (0-1): Percentage of button height (e.g., `0.125` = 12.5% of height)
+  - Absolute (>1): Pixel value (e.g., `10` = 10 pixels)
+- **`startScale`** (number): Initial scale multiplier (9-slice only). Default: `1.0`
+  - Note: Programmatic buttons always use scale 1.0, use `heightPercent` instead
 - **`position`** (object): Position `{x, y}` relative to parent. Default: `{x: 0, y: 0}`
 - **`origin`** (object): Origin point `{x, y}`. Default: `{x: 0.5, y: 0.5}` (center)
 
 #### Icon Button Options
 - **`icon`** (string): Texture key for icon image (required for icon buttons)
 - **`iconScale`** (number): Icon scale factor relative to button size. Default: `0.8`
+  - Example: `0.8` = icon is 80% of button size
 - **`iconLabel`** (string): Label for icon (stores reference on scene for CLASS scope)
 
 #### Text Button Options
 - **`text`** (string): Text content (required for text buttons)
+- **`textScale`** (number): Text scale factor relative to button height. Default: calculated based on `aspectRatio`
+  - Example: `0.5` = font size is 50% of button height
 - **`textStyle`** (object): Custom Phaser TextStyle options
 - **`secondaryText`** (string): Optional second line of text
 - **`secondaryTextStyle`** (object): Style for secondary text
 
 #### Theme Support
-- **`themeSupport`** (boolean): Whether to add theme color script nodes. Default: `true`
+- **`themeSupport`** (boolean): Whether to add theme color script nodes (9-slice only). Default: `true`
+  - Note: Programmatic buttons don't use script nodes - tinting is applied directly
 
 ### ButtonHelper Layout Options
 
@@ -430,8 +534,14 @@ ButtonHelper.registerButtonsWithDefaults(
 - **`verticalPosition`** (string): Vertical position. `'top'` | `'center'` | `'bottom'`. Default: `'bottom'`
 - **`insetY`** (number): Vertical inset from edge. Default: `0`
 - **`buttonSpacing`** (number): Horizontal spacing between buttons. Default: `30`
-- **`startScale`** (number): Default scale for all buttons. Default: `1.0`
+- **`heightPercent`** (number): Button height as percentage of screen height (programmatic only). Default: `0.1`
+- **`cornerRadius`** (number): Corner radius for programmatic buttons. Default: `0.125`
+- **`useNineSlice`** (boolean): Use 9-slice system (legacy). Default: `false`
+- **`startScale`** (number): Default scale for all buttons (9-slice only). Default: `1.0`
+  - Note: Not used for programmatic buttons - use `heightPercent` instead
 - **`origin`** (object): Default origin for all buttons. Default: `{x: 0.5, y: 0.5}`
+- **`iconScale`** (number): Icon scale for all icon buttons. Default: `0.8`
+- **`textScale`** (number): Text scale for all text buttons. Default: calculated based on `aspectRatio`
 
 ### ButtonManager Configuration
 
@@ -516,8 +626,12 @@ create() {
         verticalPosition: 'bottom',
         insetY: 20,
         buttonSpacing: 30,
-        startScale: 0.75,
-        origin: { x: 0.5, y: 1.0 }
+        heightPercent: 0.1,        // 10% of screen height (programmatic)
+        cornerRadius: 0.125,        // 12.5% of height (programmatic)
+        useNineSlice: false,        // Use programmatic buttons
+        origin: { x: 0.5, y: 1.0 },
+        iconScale: 0.8,             // Icon scale
+        textScale: 0.5              // Text scale
     });
 
     // 5. Store button references if needed
@@ -571,11 +685,13 @@ if (buttonResult) {
     leftCornerAnchor.add(buttonResult.container);
     
     // Set up click handler
+    // Note: For ButtonManager, use registerButton() instead
     if (buttonResult.nineslice) {
         buttonResult.nineslice.on('pointerdown', () => {
-            // Handle click
+            // Handle click (9-slice only)
         });
     }
+    // For programmatic buttons, use buttonResult.background
 }
 ```
 
@@ -662,8 +778,10 @@ When buttons exist in scene files, `ButtonHelper.findOrCreateButton()` automatic
 4. **Emit theme event after creation**: Ensure buttons are created before `"onGameInitalized"` is emitted
 5. **Register after theme applies**: Use delayed call to register buttons after theme colors are applied
 6. **Store icon references**: Use `iconLabel` or manually store `result.content` for dynamic updates
-7. **Attach handlers to nineslice**: Use `result.nineslice` for event handlers (if not using ButtonManager)
-8. **Enable theme support**: Keep `themeSupport: true` unless you have a specific reason to disable it
+7. **Use ButtonManager for interactions**: Prefer ButtonManager over manual event handlers
+8. **Choose button type**: Use programmatic buttons (default) for gradients and rounded corners, 9-slice for legacy texture-based buttons
+9. **Use heightPercent for programmatic**: Set button size via `heightPercent` instead of `startScale` for programmatic buttons
+10. **Enable theme support for 9-slice**: Keep `themeSupport: true` for 9-slice buttons (programmatic buttons tint directly)
 
 ## API Reference
 
@@ -677,7 +795,9 @@ Creates a standardized button structure.
 - `scene` (Phaser.Scene): The Phaser scene instance
 - `config` (Object): Button configuration object
 
-**Returns:** `{container, nineslice, content, label, secondaryContent?}`
+**Returns:** `{container, background|nineslice, content, label, secondaryContent?}`
+- `background`: Sprite (for programmatic buttons)
+- `nineslice`: NineSlice (for 9-slice buttons)
 
 #### `ButtonFactory.findButtonInContainer(parentContainer, label)`
 
@@ -702,7 +822,9 @@ Finds an existing button or creates a new one.
 - `defaultStartScale` (number, optional): Default startScale if button exists from scene file. Default: `1.0`
 - `parentContainer` (Phaser.GameObjects.Container, optional): Parent container to search within
 
-**Returns:** `{container, nineslice, content, label} | null`
+**Returns:** `{container, background|nineslice, content, label} | null`
+- `background`: Sprite (for programmatic buttons)
+- `nineslice`: NineSlice (for 9-slice buttons)
 
 #### `ButtonHelper.createButtonLayout(scene, buttonConfigs, layoutOptions)`
 

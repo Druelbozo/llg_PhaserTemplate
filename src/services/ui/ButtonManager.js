@@ -49,11 +49,22 @@ export default class ButtonManager {
             hasButtonResult: !!buttonResult,
             hasContainer: !!(buttonResult && buttonResult.container),
             hasNineslice: !!(buttonResult && buttonResult.nineslice),
+            hasBackground: !!(buttonResult && buttonResult.background),
             config: config
         });
         
-        if (!buttonResult || !buttonResult.container || !buttonResult.nineslice) {
+        if (!buttonResult || !buttonResult.container) {
             console.error('[ButtonManager] Invalid buttonResult provided:', buttonResult);
+            return null;
+        }
+
+        // Support both nineslice (9-slice) and background (programmatic) button types
+        const nineslice = buttonResult.nineslice;
+        const background = buttonResult.background;
+        const bg = background || nineslice; // Fallback for validation and operations
+        
+        if (!bg) {
+            console.error('[ButtonManager] ButtonResult must have either background (programmatic) or nineslice (9-slice):', buttonResult);
             return null;
         }
         
@@ -84,15 +95,14 @@ export default class ButtonManager {
 
         const buttonId = id || buttonResult.label || `button_${Date.now()}`;
         const container = buttonResult.container;
-        const nineslice = buttonResult.nineslice;
         const content = buttonResult.content;
 
-        // Get button dimensions from nineslice
-        const width = nineslice.width || 150;
-        const height = nineslice.height || 150;
+        // Get button dimensions from background (nineslice or sprite)
+        const width = bg.width || 150;
+        const height = bg.height || 150;
 
         // Get original tint values (if any)
-        const originalNinesliceTint = nineslice.tint || 0xffffff;
+        const originalBackgroundTint = bg.tint || 0xffffff;
         const originalContentTint = content ? (content.tint || 0xffffff) : null;
 
         // Capture initial scale (respects any scale set before registration)
@@ -113,13 +123,16 @@ export default class ButtonManager {
 
         // Disable Phaser's built-in interactivity (we handle it ourselves)
         container.disableInteractive();
-        nineslice.disableInteractive();
+        if (background) {
+            background.disableInteractive();
+        }
 
         // Store button data
         const buttonData = {
             id: buttonId,
             container,
             nineslice,
+            background,
             content,
             width,
             height,
@@ -129,9 +142,9 @@ export default class ButtonManager {
             enabled: true,
             initialScaleX,
             initialScaleY,
-            originalNinesliceTint,
+            originalBackgroundTint,
             originalContentTint,
-            currentNinesliceTint: originalNinesliceTint,
+            currentBackgroundTint: originalBackgroundTint,
             currentContentTint: originalContentTint,
             animations: {
                 hoverBrightness,
@@ -419,13 +432,16 @@ export default class ButtonManager {
      * @param {boolean} isHover - True for hover in, false for hover out
      */
     applyHoverEffects(buttonData, isHover) {
-        const { nineslice, content, originalNinesliceTint, originalContentTint, animations } = buttonData;
+        const { nineslice, background, content, originalBackgroundTint, originalContentTint, animations } = buttonData;
+        const bg = background || nineslice; // Support both types
         
         if (isHover) {
             // Brighten tints
-            const brighterNinesliceTint = this._brightenTint(originalNinesliceTint, animations.hoverBrightness);
-            nineslice.setTint(brighterNinesliceTint);
-            buttonData.currentNinesliceTint = brighterNinesliceTint;
+            const brighterBackgroundTint = this._brightenTint(originalBackgroundTint, animations.hoverBrightness);
+            if (bg) {
+                bg.setTint(brighterBackgroundTint);
+            }
+            buttonData.currentBackgroundTint = brighterBackgroundTint;
             
             if (content && originalContentTint) {
                 const brighterContentTint = this._brightenTint(originalContentTint, animations.hoverBrightness);
@@ -434,8 +450,10 @@ export default class ButtonManager {
             }
         } else {
             // Restore original tints
-            nineslice.setTint(originalNinesliceTint);
-            buttonData.currentNinesliceTint = originalNinesliceTint;
+            if (bg) {
+                bg.setTint(originalBackgroundTint);
+            }
+            buttonData.currentBackgroundTint = originalBackgroundTint;
             
             if (content && originalContentTint) {
                 content.setTint(originalContentTint);
@@ -477,13 +495,16 @@ export default class ButtonManager {
      * @param {boolean} isPressed - True for pressed, false to restore
      */
     applyPressEffects(buttonData, isPressed) {
-        const { nineslice, content, originalNinesliceTint, originalContentTint, animations } = buttonData;
+        const { nineslice, background, content, originalBackgroundTint, originalContentTint, animations } = buttonData;
+        const bg = background || nineslice; // Support both types
         
         if (isPressed) {
             // Darken tints
-            const darkerNinesliceTint = this._darkenTint(originalNinesliceTint, animations.pressDarkness);
-            nineslice.setTint(darkerNinesliceTint);
-            buttonData.currentNinesliceTint = darkerNinesliceTint;
+            const darkerBackgroundTint = this._darkenTint(originalBackgroundTint, animations.pressDarkness);
+            if (bg) {
+                bg.setTint(darkerBackgroundTint);
+            }
+            buttonData.currentBackgroundTint = darkerBackgroundTint;
             
             if (content && originalContentTint) {
                 const darkerContentTint = this._darkenTint(originalContentTint, animations.pressDarkness);
@@ -494,9 +515,11 @@ export default class ButtonManager {
             // Restore to current state (hovered or original)
             if (buttonData.isHovered) {
                 // If hovering, restore to hovered tint
-                const brighterNinesliceTint = this._brightenTint(originalNinesliceTint, animations.hoverBrightness);
-                nineslice.setTint(brighterNinesliceTint);
-                buttonData.currentNinesliceTint = brighterNinesliceTint;
+                const brighterBackgroundTint = this._brightenTint(originalBackgroundTint, animations.hoverBrightness);
+                if (bg) {
+                    bg.setTint(brighterBackgroundTint);
+                }
+                buttonData.currentBackgroundTint = brighterBackgroundTint;
                 
                 if (content && originalContentTint) {
                     const brighterContentTint = this._brightenTint(originalContentTint, animations.hoverBrightness);
@@ -505,8 +528,10 @@ export default class ButtonManager {
                 }
             } else {
                 // Restore to original tints
-                nineslice.setTint(originalNinesliceTint);
-                buttonData.currentNinesliceTint = originalNinesliceTint;
+                if (bg) {
+                    bg.setTint(originalBackgroundTint);
+                }
+                buttonData.currentBackgroundTint = originalBackgroundTint;
                 
                 if (content && originalContentTint) {
                     content.setTint(originalContentTint);
@@ -528,7 +553,8 @@ export default class ButtonManager {
             return;
         }
         
-        const { container, disabledOpacity, originalNinesliceTint, originalContentTint, animations } = buttonData;
+        const { container, background, nineslice, disabledOpacity, originalBackgroundTint, originalContentTint, animations } = buttonData;
+        const bg = background || nineslice; // Support both types
         
         buttonData.enabled = enabled;
         
@@ -546,8 +572,10 @@ export default class ButtonManager {
             buttonData.isPressed = false;
             
             // Restore original tints
-            buttonData.nineslice.setTint(originalNinesliceTint);
-            buttonData.currentNinesliceTint = originalNinesliceTint;
+            if (bg) {
+                bg.setTint(originalBackgroundTint);
+            }
+            buttonData.currentBackgroundTint = originalBackgroundTint;
             
             if (buttonData.content && originalContentTint) {
                 buttonData.content.setTint(originalContentTint);

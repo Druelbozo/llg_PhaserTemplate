@@ -34,10 +34,23 @@ export default class ButtonHelper {
 
         if (existingButton) {
             // Button exists from scene file, construct result object
-            const ninesliceLabel = label.replace('Button', 'Btn') + '_Main';
-            const nineslice = existingButton.list.find(
-                child => child.label === ninesliceLabel && child.type === 'NineSlice'
-            );
+            const useNineSlice = config.useNineSlice !== undefined ? config.useNineSlice : false;
+            
+            let background = null;
+            let nineslice = null;
+            
+            if (useNineSlice) {
+                // Look for NineSlice background
+                const ninesliceLabel = label.replace('Button', 'Btn') + '_Main';
+                nineslice = existingButton.list.find(
+                    child => child.label === ninesliceLabel && child.type === 'NineSlice'
+                );
+            } else {
+                // Look for Sprite background (programmatic)
+                background = existingButton.list.find(
+                    child => child.type === 'Sprite' && child.texture && child.texture.key && child.texture.key.startsWith('button_gradient_')
+                );
+            }
             
             // Find content (Image for icon buttons, Text for text buttons)
             let content = null;
@@ -49,8 +62,8 @@ export default class ButtonHelper {
                 content = existingButton.list.find(child => child.type === 'Text');
             }
 
-            // Apply startScale if needed (button from scene file)
-            if (existingButton.scaleX === 1 && existingButton.scaleY === 1 && defaultStartScale !== 1.0) {
+            // Apply startScale if needed (9-slice buttons from scene file)
+            if (useNineSlice && existingButton.scaleX === 1 && existingButton.scaleY === 1 && defaultStartScale !== 1.0) {
                 existingButton.setScale(defaultStartScale, defaultStartScale);
             }
 
@@ -60,24 +73,41 @@ export default class ButtonHelper {
             }
 
             // Construct button result object
-            return {
+            const result = {
                 container: existingButton,
-                nineslice: nineslice,
                 content: content,
                 label: label
             };
+            
+            if (useNineSlice) {
+                result.nineslice = nineslice;
+            } else {
+                result.background = background;
+            }
+            
+            return result;
         } else {
             // Button doesn't exist, create it using ButtonFactory
-            // Verify required textures exist
-            const requiredTextures = ['Btn_Main'];
-            if (config.buttonType === 'icon' && config.icon) {
-                requiredTextures.push(config.icon);
-            }
+            const useNineSlice = config.useNineSlice !== undefined ? config.useNineSlice : false;
+            
+            // Verify required textures exist (only for 9-slice)
+            if (useNineSlice) {
+                const requiredTextures = ['Btn_Main'];
+                if (config.buttonType === 'icon' && config.icon) {
+                    requiredTextures.push(config.icon);
+                }
 
-            const missingTextures = requiredTextures.filter(texture => !scene.textures.exists(texture));
-            if (missingTextures.length > 0) {
-                console.error(`[ButtonHelper] Required textures not found for button '${label}':`, missingTextures);
-                return null;
+                const missingTextures = requiredTextures.filter(texture => !scene.textures.exists(texture));
+                if (missingTextures.length > 0) {
+                    console.error(`[ButtonHelper] Required textures not found for button '${label}':`, missingTextures);
+                    return null;
+                }
+            } else {
+                // For programmatic buttons, only check icon texture if needed
+                if (config.buttonType === 'icon' && config.icon && !scene.textures.exists(config.icon)) {
+                    console.error(`[ButtonHelper] Icon texture '${config.icon}' not found for button '${label}'`);
+                    return null;
+                }
             }
 
             // Create button using ButtonFactory
@@ -108,7 +138,10 @@ export default class ButtonHelper {
      * @param {string} [layoutOptions.verticalPosition='bottom'] - Vertical position: 'top' | 'center' | 'bottom'
      * @param {number} [layoutOptions.insetY=0] - Vertical inset from edge
      * @param {number} [layoutOptions.buttonSpacing=30] - Horizontal spacing between buttons
-     * @param {number} [layoutOptions.startScale=1.0] - Default scale for all buttons
+     * @param {number} [layoutOptions.startScale=1.0] - Default scale for all buttons (9-slice only)
+     * @param {number} [layoutOptions.heightPercent] - Button height as percentage of screen height (programmatic only, e.g., 0.1 = 10%)
+     * @param {number} [layoutOptions.cornerRadius=0.125] - Corner radius for programmatic buttons (multiplier 0-1 or absolute >1)
+     * @param {boolean} [layoutOptions.useNineSlice=false] - Use 9-slice system (legacy). If false, uses programmatic gradient buttons
      * @param {Object} [layoutOptions.origin={x: 0.5, y: 0.5}] - Default origin for all buttons
      * @param {number} [layoutOptions.iconScale=0.8] - Default icon scale for all icon buttons (relative to button size)
      * @param {number} [layoutOptions.textScale] - Default text scale for all text buttons (relative to button height, e.g., 0.4 = 40% of button height)
@@ -126,13 +159,16 @@ export default class ButtonHelper {
             insetY = 0,
             buttonSpacing = 30,
             startScale = 1.0,
+            heightPercent,
+            cornerRadius = 0.125,
+            useNineSlice = false,
             origin = { x: 0.5, y: 0.5 },
             iconScale = 0.8,
             textScale
         } = layoutOptions;
 
         const buttonResults = [];
-        const baseHeight = 150; // Base button height from ButtonFactory
+        const baseHeight = 150; // Base button height from ButtonFactory (9-slice only)
 
         // Calculate vertical position
         let buttonY;
@@ -149,15 +185,26 @@ export default class ButtonHelper {
             const buttonConfig = buttonConfigs[i];
             const label = buttonConfig.label;
             const aspectRatio = buttonConfig.aspectRatio || 1.0;
+            const buttonUseNineSlice = buttonConfig.useNineSlice !== undefined ? buttonConfig.useNineSlice : useNineSlice;
             const buttonStartScale = buttonConfig.startScale !== undefined ? buttonConfig.startScale : startScale;
+            const buttonHeightPercent = buttonConfig.heightPercent !== undefined ? buttonConfig.heightPercent : heightPercent;
+            const buttonCornerRadius = buttonConfig.cornerRadius !== undefined ? buttonConfig.cornerRadius : cornerRadius;
             const buttonOrigin = buttonConfig.origin || origin;
             // Use iconScale from button config if provided, otherwise use layout default
             const buttonIconScale = buttonConfig.iconScale !== undefined ? buttonConfig.iconScale : iconScale;
             // Use textScale from button config if provided, otherwise use layout default
             const buttonTextScale = buttonConfig.textScale !== undefined ? buttonConfig.textScale : textScale;
 
-            // Calculate button width (accounting for aspectRatio and startScale)
-            const buttonWidth = baseHeight * aspectRatio * buttonStartScale;
+            // Calculate button width based on button type
+            let buttonWidth;
+            if (buttonUseNineSlice) {
+                // 9-slice: use baseHeight and startScale
+                buttonWidth = baseHeight * aspectRatio * buttonStartScale;
+            } else {
+                // Programmatic: use heightPercent
+                const buttonHeight = buttonHeightPercent ? scene.scale.height * buttonHeightPercent : baseHeight;
+                buttonWidth = buttonHeight * aspectRatio;
+            }
 
             // Calculate horizontal position
             let buttonX;
@@ -174,9 +221,18 @@ export default class ButtonHelper {
                 // Subsequent buttons: position relative to previous button
                 const prevButtonResult = buttonResults[i - 1];
                 if (prevButtonResult && prevButtonResult.container) {
-                    const prevAspectRatio = buttonConfigs[i - 1].aspectRatio || 1.0;
-                    const prevStartScale = buttonConfigs[i - 1].startScale !== undefined ? buttonConfigs[i - 1].startScale : startScale;
-                    const prevButtonWidth = baseHeight * prevAspectRatio * prevStartScale;
+                    const prevConfig = buttonConfigs[i - 1];
+                    const prevAspectRatio = prevConfig.aspectRatio || 1.0;
+                    const prevUseNineSlice = prevConfig.useNineSlice !== undefined ? prevConfig.useNineSlice : useNineSlice;
+                    let prevButtonWidth;
+                    if (prevUseNineSlice) {
+                        const prevStartScale = prevConfig.startScale !== undefined ? prevConfig.startScale : startScale;
+                        prevButtonWidth = baseHeight * prevAspectRatio * prevStartScale;
+                    } else {
+                        const prevHeightPercent = prevConfig.heightPercent !== undefined ? prevConfig.heightPercent : heightPercent;
+                        const prevButtonHeight = prevHeightPercent ? scene.scale.height * prevHeightPercent : baseHeight;
+                        prevButtonWidth = prevButtonHeight * prevAspectRatio;
+                    }
                     
                     buttonX = prevButtonResult.container.x + (prevButtonWidth / 2) + buttonSpacing + (buttonWidth / 2);
                 } else {
@@ -188,10 +244,20 @@ export default class ButtonHelper {
             // Merge layout options into button config
             const fullConfig = {
                 ...buttonConfig,
-                startScale: buttonStartScale,
+                useNineSlice: buttonUseNineSlice,
                 position: { x: buttonX, y: buttonY },
                 origin: buttonOrigin
             };
+
+            // Add parameters based on button type
+            if (buttonUseNineSlice) {
+                fullConfig.startScale = buttonStartScale;
+            } else {
+                if (buttonHeightPercent !== undefined) {
+                    fullConfig.heightPercent = buttonHeightPercent;
+                }
+                fullConfig.cornerRadius = buttonCornerRadius;
+            }
 
             // Add iconScale for icon buttons (only if not already specified in buttonConfig)
             if (buttonConfig.buttonType === 'icon' && buttonConfig.iconScale === undefined) {
@@ -204,7 +270,8 @@ export default class ButtonHelper {
             }
 
             // Find or create button
-            const buttonResult = ButtonHelper.findOrCreateButton(scene, label, fullConfig, buttonStartScale);
+            const defaultStartScale = buttonUseNineSlice ? buttonStartScale : 1.0;
+            const buttonResult = ButtonHelper.findOrCreateButton(scene, label, fullConfig, defaultStartScale);
             
             if (buttonResult) {
                 buttonResults.push(buttonResult);
