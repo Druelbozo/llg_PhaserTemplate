@@ -5,23 +5,23 @@
  * scene files and runtime code. Supports icon buttons and text buttons.
  * 
  * @example
- * // Create an icon button
+ * // Create an icon button (square, aspectRatio 1.0)
  * const soundButton = ButtonFactory.createButton(scene, {
  *     label: 'soundButton',
  *     buttonType: 'icon',
  *     icon: 'icon_sound_on_128',
  *     iconLabel: 'soundIcon',
- *     shape: 'square',
+ *     aspectRatio: 1.0,
  *     position: {x: 0, y: -124}
  * });
  * 
  * @example
- * // Create a text button
+ * // Create a text button (rectangular, aspectRatio 2.0)
  * const customButton = ButtonFactory.createButton(scene, {
  *     label: 'customButton',
  *     buttonType: 'text',
  *     text: 'Click Me',
- *     shape: 'rect',
+ *     aspectRatio: 2.0,
  *     position: {x: 0, y: -124}
  * });
  */
@@ -36,29 +36,13 @@ export default class ButtonFactory {
     static ON_EVENT_PREFAB_ID = "7e57dc4b-3f41-476b-8431-f03ca75083fd";
     static SET_THEME_COLOR_PREFAB_ID = "959d638e-478d-449d-859a-6dfc5cb9288e";
 
-    // Button shape presets
-    static SHAPE_PRESETS = {
-        square: {
-            containerHitArea: { x: -65, y: -50, width: 130, height: 100 },
-            nineslice: { width: 150, height: 150, leftWidth: 40, rightWidth: 42, topHeight: 35, bottomHeight: 35 },
-            ninesliceHitArea: { x: 0, y: 0, width: 130, height: 100 }
-        },
-        rect: {
-            containerHitArea: { x: -150, y: -75, width: 300, height: 150 },
-            nineslice: { width: 300, height: 150, leftWidth: 53, rightWidth: 51, topHeight: 40, bottomHeight: 40 },
-            ninesliceHitArea: { x: 0, y: 0, width: 300, height: 150 }
-        }
-    };
-
     /**
      * Create a button container with standardized structure
      * @param {Phaser.Scene} scene - Phaser scene instance
      * @param {Object} config - Button configuration
      * @param {string} config.label - Button identifier/label
      * @param {"icon"|"text"} config.buttonType - Type of button
-     * @param {number} [config.width] - Button width in pixels (overrides shape preset, auto-calculates edge sizes)
-     * @param {number} [config.height] - Button height in pixels (overrides shape preset, auto-calculates edge sizes)
-     * @param {"square"|"rect"} [config.shape] - Button shape preset (defaults to 'square' if width/height not provided)
+     * @param {number} [config.aspectRatio=1.0] - Button aspect ratio (width/height). 1.0 = square, 2.0 = 2x wide, etc.
      * @param {number} [config.startScale=1.0] - Initial scale multiplier for the button container (e.g., 0.8 = 80% of base size)
      * @param {Object} [config.position] - Position {x, y} in parent
      * @param {Object} [config.origin] - Origin point {x, y} for positioning (defaults to {x: 0.5, y: 0.5} for center). e.g., {x: 0.5, y: 1.0} for bottom-center
@@ -82,9 +66,7 @@ export default class ButtonFactory {
         const {
             label,
             buttonType,
-            width,
-            height,
-            shape,
+            aspectRatio = 1.0,
             startScale = 1.0,
             position = { x: 0, y: 0 },
             origin = { x: 0.5, y: 0.5 },
@@ -120,50 +102,65 @@ export default class ButtonFactory {
             return null;
         }
 
-        // Get shape preset or calculate from width/height
-        // Priority: width/height > shape preset
-        // Default to 'square' if neither width/height nor shape is provided
-        let preset;
-        if (width !== undefined && height !== undefined) {
-            // Use simple width/height - auto-calculate edge sizes and hit areas
-            // Calculate proportional edge sizes (25% of dimension, clamped to reasonable bounds)
-            const leftWidth = Math.max(20, Math.min(60, Math.round(width * 0.25)));
-            const rightWidth = leftWidth; // Symmetric
-            const topHeight = Math.max(20, Math.min(50, Math.round(height * 0.25)));
-            const bottomHeight = topHeight; // Symmetric
-            
-            // Calculate hit areas (90% of button size, centered)
-            const hitAreaWidth = width * 0.9;
-            const hitAreaHeight = height * 0.9;
-            const containerHitArea = {
-                x: -hitAreaWidth / 2,
-                y: -hitAreaHeight / 2,
+        // Calculate button dimensions using aspectRatio
+        // Base height: 150 (from square preset)
+        const baseHeight = 150;
+        const calculatedWidth = baseHeight * aspectRatio;
+        
+        // Calculate edge sizes based on aspectRatio
+        // For aspectRatio = 1.0: leftWidth: 40, rightWidth: 42, topHeight: 35, bottomHeight: 35
+        // For aspectRatio = 2.0: leftWidth: 53, rightWidth: 51, topHeight: 40, bottomHeight: 40
+        // Interpolate for other values
+        let leftWidth, rightWidth, topHeight, bottomHeight;
+        if (aspectRatio === 1.0) {
+            // Square preset values
+            leftWidth = 40;
+            rightWidth = 42;
+            topHeight = 35;
+            bottomHeight = 35;
+        } else if (aspectRatio === 2.0) {
+            // Rect preset values
+            leftWidth = 53;
+            rightWidth = 51;
+            topHeight = 40;
+            bottomHeight = 40;
+        } else {
+            // Interpolate between square and rect values
+            // Linear interpolation: value = squareValue + (rectValue - squareValue) * (aspectRatio - 1.0)
+            const t = (aspectRatio - 1.0) / (2.0 - 1.0); // Normalize between 1.0 and 2.0
+            leftWidth = Math.round(40 + (53 - 40) * t);
+            rightWidth = Math.round(42 + (51 - 42) * t);
+            topHeight = Math.round(35 + (40 - 35) * t);
+            bottomHeight = topHeight;
+        }
+        
+        // Calculate hit areas (90% of button size, centered)
+        const hitAreaWidth = calculatedWidth * 0.9;
+        const hitAreaHeight = baseHeight * 0.9;
+        const defaultContainerHitArea = {
+            x: -hitAreaWidth / 2,
+            y: -hitAreaHeight / 2,
+            width: hitAreaWidth,
+            height: hitAreaHeight
+        };
+        
+        const preset = {
+            containerHitArea: defaultContainerHitArea,
+            nineslice: {
+                width: calculatedWidth,
+                height: baseHeight,
+                leftWidth: leftWidth,
+                rightWidth: rightWidth,
+                topHeight: topHeight,
+                bottomHeight: bottomHeight
+            },
+            ninesliceHitArea: {
+                x: 0,
+                y: 0,
                 width: hitAreaWidth,
                 height: hitAreaHeight
-            };
-            
-            preset = {
-                containerHitArea: containerHitArea,
-                nineslice: {
-                    width: width,
-                    height: height,
-                    leftWidth: leftWidth,
-                    rightWidth: rightWidth,
-                    topHeight: topHeight,
-                    bottomHeight: bottomHeight
-                },
-                ninesliceHitArea: {
-                    x: 0,
-                    y: 0,
-                    width: hitAreaWidth,
-                    height: hitAreaHeight
-                }
-            };
-        } else {
-            // Use shape preset (default to 'square' if not provided)
-            const buttonShape = shape || 'square';
-            preset = ButtonFactory.SHAPE_PRESETS[buttonShape] || ButtonFactory.SHAPE_PRESETS.square;
-        }
+            }
+        };
 
         // Get button dimensions for origin calculation
         const baseButtonWidth = preset.nineslice.width;
@@ -248,14 +245,9 @@ export default class ButtonFactory {
             }
         }
 
-        // Determine if button is "rect" (large) based on width/height or shape preset (for text sizing)
-        let isLarge = false;
-        if (width !== undefined && height !== undefined) {
-            isLarge = width >= 250 || height >= 120;
-        } else {
-            const buttonShape = shape || 'square';
-            isLarge = buttonShape === 'rect';
-        }
+        // Determine if button is "large" based on aspectRatio (for text sizing)
+        // Consider large if aspectRatio >= 2.0 (equivalent to old 'rect' preset)
+        const isLarge = aspectRatio >= 2.0;
 
         // Create content based on button type
         if (buttonType === 'icon') {
@@ -266,7 +258,7 @@ export default class ButtonFactory {
             let calculatedScale = 0.75; // Default fallback
             
             if (typeof iconScale === 'number' && iconScale > 0) {
-                // Get button dimensions (from preset or custom width/height)
+                // Get button dimensions from preset
                 const buttonWidth = preset.nineslice.width;
                 const buttonHeight = preset.nineslice.height;
                 
@@ -400,7 +392,7 @@ export default class ButtonFactory {
         const {
             label,
             buttonType,
-            shape,
+            aspectRatio = 1.0,
             position = { x: 0, y: 0 },
             hitArea,
             themeSupport = true,
@@ -411,9 +403,53 @@ export default class ButtonFactory {
             textStyle
         } = config;
 
-        const buttonShape = shape || 'square';
-        const preset = ButtonFactory.SHAPE_PRESETS[buttonShape] || ButtonFactory.SHAPE_PRESETS.square;
-        const containerHitArea = hitArea || preset.containerHitArea;
+        // Calculate preset using same logic as createButton
+        const baseHeight = 150;
+        const calculatedWidth = baseHeight * aspectRatio;
+        let leftWidth, rightWidth, topHeight, bottomHeight;
+        if (aspectRatio === 1.0) {
+            leftWidth = 40;
+            rightWidth = 42;
+            topHeight = 35;
+            bottomHeight = 35;
+        } else if (aspectRatio === 2.0) {
+            leftWidth = 53;
+            rightWidth = 51;
+            topHeight = 40;
+            bottomHeight = 40;
+        } else {
+            const t = (aspectRatio - 1.0) / (2.0 - 1.0);
+            leftWidth = Math.round(40 + (53 - 40) * t);
+            rightWidth = Math.round(42 + (51 - 42) * t);
+            topHeight = Math.round(35 + (40 - 35) * t);
+            bottomHeight = topHeight;
+        }
+        const hitAreaWidth = calculatedWidth * 0.9;
+        const hitAreaHeight = baseHeight * 0.9;
+        const containerHitArea = hitArea || {
+            x: -hitAreaWidth / 2,
+            y: -hitAreaHeight / 2,
+            width: hitAreaWidth,
+            height: hitAreaHeight
+        };
+        
+        const preset = {
+            containerHitArea: containerHitArea,
+            nineslice: {
+                width: calculatedWidth,
+                height: baseHeight,
+                leftWidth: leftWidth,
+                rightWidth: rightWidth,
+                topHeight: topHeight,
+                bottomHeight: bottomHeight
+            },
+            ninesliceHitArea: {
+                x: 0,
+                y: 0,
+                width: hitAreaWidth,
+                height: hitAreaHeight
+            }
+        };
 
         const definition = {
             type: "Container",
@@ -493,11 +529,12 @@ export default class ButtonFactory {
             }
             definition.list.push(iconDef);
         } else if (buttonType === 'text' && text) {
+            const isLarge = aspectRatio >= 2.0;
             const defaultTextStyle = {
                 align: "center",
                 color: "#ffffffff",
                 fontFamily: "Lato-Bold",
-                fontSize: buttonShape === 'rect' ? "60px" : "40px",
+                fontSize: isLarge ? "60px" : "40px",
                 fontStyle: "bold",
                 stroke: "#000000ff",
                 ...textStyle

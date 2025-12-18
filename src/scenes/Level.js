@@ -144,11 +144,9 @@ export default class Level extends Phaser.Scene {
 				iconLabel: 'soundIcon',
 				startScale: 0.75,
 				position: { x: buttonX, y: buttonY },
-				origin: { x: 0.5, y: 0.5 }  // Center-center
-				//iconScale: 0.8,
-				//shape: 'square',
-				//width: 150,
-				//height: 150
+				aspectRatio: 1.0
+				//origin: { x: 0.5, y: 0.5 }  // Center-center
+				//iconScale: 0.8  // Scale the icon
 			});
 
 			if (soundButtonResult) {
