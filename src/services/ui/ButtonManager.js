@@ -33,8 +33,25 @@ export default class ButtonManager {
      * @returns {string} Button ID
      */
     registerButton(buttonResult, config = {}) {
+        console.log('[ButtonManager] registerButton called with:', {
+            hasButtonResult: !!buttonResult,
+            hasContainer: !!(buttonResult && buttonResult.container),
+            hasNineslice: !!(buttonResult && buttonResult.nineslice),
+            config: config
+        });
+        
         if (!buttonResult || !buttonResult.container || !buttonResult.nineslice) {
-            console.error('[ButtonManager] Invalid buttonResult provided');
+            console.error('[ButtonManager] Invalid buttonResult provided:', buttonResult);
+            return null;
+        }
+        
+        if (!this.scene) {
+            console.error('[ButtonManager] Scene is not set');
+            return null;
+        }
+        
+        if (!this.scene.input) {
+            console.error('[ButtonManager] Scene.input is not available');
             return null;
         }
 
@@ -63,6 +80,22 @@ export default class ButtonManager {
         const originalNinesliceTint = nineslice.tint || 0xffffff;
         const originalContentTint = content ? (content.tint || 0xffffff) : null;
 
+        // Capture initial scale (respects any scale set before registration)
+        // Read scale directly from the container - ensure we get the actual current value
+        // Phaser containers have scaleX and scaleY properties that default to 1.0
+        let initialScaleX = 1.0;
+        let initialScaleY = 1.0;
+        
+        if (container && typeof container.scaleX === 'number') {
+            initialScaleX = container.scaleX;
+        }
+        if (container && typeof container.scaleY === 'number') {
+            initialScaleY = container.scaleY;
+        }
+        
+        // Debug logging to verify scale is captured correctly
+        console.log(`[ButtonManager] Registered button '${buttonId}' with initial scale:`, initialScaleX, initialScaleY, '(container.scaleX/Y:', container.scaleX, container.scaleY, ')');
+
         // Disable Phaser's built-in interactivity (we handle it ourselves)
         container.disableInteractive();
         nineslice.disableInteractive();
@@ -79,6 +112,8 @@ export default class ButtonManager {
             isHovered: false,
             isPressed: false,
             enabled: true,
+            initialScaleX,
+            initialScaleY,
             originalNinesliceTint,
             originalContentTint,
             currentNinesliceTint: originalNinesliceTint,
@@ -95,10 +130,14 @@ export default class ButtonManager {
         };
 
         this.buttons.set(buttonId, buttonData);
+        console.log(`[ButtonManager] Button '${buttonId}' registered successfully. Total buttons: ${this.buttons.size}`);
 
         // Start mouse tracking if not already active
         if (!this.isMouseTracking) {
+            console.log('[ButtonManager] Starting mouse tracking');
             this.startMouseTracking();
+        } else {
+            console.log('[ButtonManager] Mouse tracking already active');
         }
 
         return buttonId;
@@ -108,13 +147,23 @@ export default class ButtonManager {
      * Start global mouse tracking
      */
     startMouseTracking() {
-        if (this.isMouseTracking) return;
+        if (this.isMouseTracking) {
+            console.log('[ButtonManager] Mouse tracking already active, skipping');
+            return;
+        }
         
+        if (!this.scene || !this.scene.input) {
+            console.error('[ButtonManager] Cannot start mouse tracking - scene or scene.input not available');
+            return;
+        }
+        
+        console.log('[ButtonManager] Setting up pointer event listeners');
         this.scene.input.on('pointermove', this.handlePointerMove);
         this.scene.input.on('pointerdown', this.handlePointerDown);
         this.scene.input.on('pointerup', this.handlePointerUp);
         
         this.isMouseTracking = true;
+        console.log('[ButtonManager] Mouse tracking started successfully');
     }
 
     /**
@@ -136,6 +185,13 @@ export default class ButtonManager {
     handlePointerMove(pointer) {
         const mouseX = pointer.x;
         const mouseY = pointer.y;
+        
+        // Debug: log first few moves to verify it's working
+        if (!this._moveLogCount) this._moveLogCount = 0;
+        if (this._moveLogCount < 3) {
+            console.log(`[ButtonManager] handlePointerMove called (${this._moveLogCount + 1}/3), mouse:`, mouseX, mouseY, 'buttons:', this.buttons.size);
+            this._moveLogCount++;
+        }
         
         this.buttons.forEach((buttonData) => {
             const { container, width, height, isHovered, isPressed, enabled } = buttonData;
@@ -246,12 +302,15 @@ export default class ButtonManager {
             }
             
             // Restore visual state
+            const { initialScaleX, initialScaleY } = buttonData;
             if (isMouseOverButton && isHovered) {
-                // Mouse is still hovering - return to hover state
+                // Mouse is still hovering - return to hover state (relative to initial scale)
+                const targetScaleX = initialScaleX * animations.hoverScale;
+                const targetScaleY = initialScaleY * animations.hoverScale;
                 this.scene.tweens.add({
                     targets: container,
-                    scaleX: animations.hoverScale,
-                    scaleY: animations.hoverScale,
+                    scaleX: targetScaleX,
+                    scaleY: targetScaleY,
                     duration: animations.clickDuration,
                     ease: 'Power2.easeOut'
                 });
@@ -259,11 +318,11 @@ export default class ButtonManager {
                 this.applyPressEffects(buttonData, false);
                 this.applyHoverEffects(buttonData, true);
             } else {
-                // Mouse is no longer hovering - return to normal state
+                // Mouse is no longer hovering - return to initial scale (not hardcoded 1.0)
                 this.scene.tweens.add({
                     targets: container,
-                    scaleX: 1.0,
-                    scaleY: 1.0,
+                    scaleX: initialScaleX,
+                    scaleY: initialScaleY,
                     duration: animations.clickDuration,
                     ease: 'Power2.easeOut'
                 });
@@ -280,18 +339,22 @@ export default class ButtonManager {
         // Skip if button is disabled
         if (!buttonData.enabled) return;
         
-        const { container, animations } = buttonData;
+        const { container, animations, initialScaleX, initialScaleY } = buttonData;
         buttonData.isHovered = true;
         
         // Kill existing tweens
         this.scene.tweens.killTweensOf(container);
         
         // Apply scale animation if hoverScale is not 1.0
+        // Calculate target scale relative to initial scale
         if (animations.hoverScale !== 1.0) {
+            const targetScaleX = initialScaleX * animations.hoverScale;
+            const targetScaleY = initialScaleY * animations.hoverScale;
+            console.log(`[ButtonManager] Hover in - scaling from ${container.scaleX}/${container.scaleY} to ${targetScaleX}/${targetScaleY} (initial: ${initialScaleX}/${initialScaleY}, hoverScale: ${animations.hoverScale})`);
             this.scene.tweens.add({
                 targets: container,
-                scaleX: animations.hoverScale,
-                scaleY: animations.hoverScale,
+                scaleX: targetScaleX,
+                scaleY: targetScaleY,
                 duration: animations.hoverDuration,
                 ease: 'Power2.easeOut'
             });
@@ -308,7 +371,7 @@ export default class ButtonManager {
         // Skip if button is disabled
         if (!buttonData.enabled) return;
         
-        const { container, animations } = buttonData;
+        const { container, animations, initialScaleX, initialScaleY } = buttonData;
         
         // Prevent duplicate calls if already processing hover out
         if (!buttonData.isHovered) {
@@ -320,12 +383,12 @@ export default class ButtonManager {
         // Kill existing tweens
         this.scene.tweens.killTweensOf(container);
         
-        // Return scale to 1.0
-        if (container.scaleX !== 1.0 || container.scaleY !== 1.0) {
+        // Return scale to initial scale (not hardcoded 1.0)
+        if (container.scaleX !== initialScaleX || container.scaleY !== initialScaleY) {
             this.scene.tweens.add({
                 targets: container,
-                scaleX: 1.0,
-                scaleY: 1.0,
+                scaleX: initialScaleX,
+                scaleY: initialScaleY,
                 duration: animations.hoverDuration,
                 ease: 'Power2.easeOut'
             });
@@ -370,7 +433,7 @@ export default class ButtonManager {
      * Handle button press down - set visual pressed state without executing callback
      */
     handlePressDown(buttonData) {
-        const { container, animations } = buttonData;
+        const { container, animations, initialScaleX, initialScaleY } = buttonData;
         
         // Set button as being pressed down
         buttonData.isPressed = true;
@@ -378,11 +441,13 @@ export default class ButtonManager {
         // Kill existing tweens
         this.scene.tweens.killTweensOf(container);
         
-        // Click animation - scale down
+        // Click animation - scale down relative to initial scale
+        const targetScaleX = initialScaleX * animations.clickScale;
+        const targetScaleY = initialScaleY * animations.clickScale;
         this.scene.tweens.add({
             targets: container,
-            scaleX: animations.clickScale,
-            scaleY: animations.clickScale,
+            scaleX: targetScaleX,
+            scaleY: targetScaleY,
             duration: animations.clickDuration,
             ease: 'Power2.easeIn'
         });
@@ -459,7 +524,7 @@ export default class ButtonManager {
         const opacity = enabled ? 1.0 : disabledOpacity;
         container.setAlpha(opacity);
         
-        // If button is being enabled, restore original tints
+        // If button is being enabled, restore original tints and scale
         if (enabled) {
             // Reset hover/pressed states
             buttonData.isHovered = false;
@@ -474,8 +539,8 @@ export default class ButtonManager {
                 buttonData.currentContentTint = originalContentTint;
             }
             
-            // Reset scale
-            container.setScale(1.0, 1.0);
+            // Reset scale to initial scale (not hardcoded 1.0)
+            container.setScale(buttonData.initialScaleX, buttonData.initialScaleY);
         }
     }
 

@@ -11,7 +11,7 @@
  *     buttonType: 'icon',
  *     icon: 'icon_sound_on_128',
  *     iconLabel: 'soundIcon',
- *     size: 'small',
+ *     shape: 'square',
  *     position: {x: 0, y: -124}
  * });
  * 
@@ -21,7 +21,7 @@
  *     label: 'customButton',
  *     buttonType: 'text',
  *     text: 'Click Me',
- *     size: 'large',
+ *     shape: 'rect',
  *     position: {x: 0, y: -124}
  * });
  */
@@ -36,14 +36,14 @@ export default class ButtonFactory {
     static ON_EVENT_PREFAB_ID = "7e57dc4b-3f41-476b-8431-f03ca75083fd";
     static SET_THEME_COLOR_PREFAB_ID = "959d638e-478d-449d-859a-6dfc5cb9288e";
 
-    // Button size presets
-    static SIZE_PRESETS = {
-        small: {
+    // Button shape presets
+    static SHAPE_PRESETS = {
+        square: {
             containerHitArea: { x: -65, y: -50, width: 130, height: 100 },
             nineslice: { width: 150, height: 150, leftWidth: 40, rightWidth: 42, topHeight: 35, bottomHeight: 35 },
             ninesliceHitArea: { x: 0, y: 0, width: 130, height: 100 }
         },
-        large: {
+        rect: {
             containerHitArea: { x: -150, y: -75, width: 300, height: 150 },
             nineslice: { width: 300, height: 150, leftWidth: 53, rightWidth: 51, topHeight: 40, bottomHeight: 40 },
             ninesliceHitArea: { x: 0, y: 0, width: 300, height: 150 }
@@ -56,12 +56,16 @@ export default class ButtonFactory {
      * @param {Object} config - Button configuration
      * @param {string} config.label - Button identifier/label
      * @param {"icon"|"text"} config.buttonType - Type of button
-     * @param {"small"|"large"} [config.size="small"] - Button size preset
+     * @param {number} [config.width] - Button width in pixels (overrides shape preset, auto-calculates edge sizes)
+     * @param {number} [config.height] - Button height in pixels (overrides shape preset, auto-calculates edge sizes)
+     * @param {"square"|"rect"} [config.shape] - Button shape preset (defaults to 'square' if width/height not provided)
+     * @param {number} [config.startScale=1.0] - Initial scale multiplier for the button container (e.g., 0.8 = 80% of base size)
      * @param {Object} [config.position] - Position {x, y} in parent
+     * @param {Object} [config.origin] - Origin point {x, y} for positioning (defaults to {x: 0.5, y: 0.5} for center). e.g., {x: 0.5, y: 1.0} for bottom-center
      * @param {Object} [config.hitArea] - Custom hitArea override
      * @param {boolean} [config.themeSupport=true] - Whether to add theme color support
      * @param {string} [config.icon] - Icon texture key (for icon buttons)
-     * @param {number} [config.iconScale=0.75] - Icon scale factor
+     * @param {number} [config.iconScale=0.8] - Icon scale factor (relative to button size)
      * @param {string} [config.iconLabel] - Icon label for CLASS scope access
      * @param {string} [config.text] - Text content (for text buttons)
      * @param {Object} [config.textStyle] - Text style options
@@ -78,12 +82,16 @@ export default class ButtonFactory {
         const {
             label,
             buttonType,
-            size = 'small',
+            width,
+            height,
+            shape,
+            startScale = 1.0,
             position = { x: 0, y: 0 },
+            origin = { x: 0.5, y: 0.5 },
             hitArea,
             themeSupport = true,
             icon,
-            iconScale = 0.75,
+            iconScale = 0.8,
             iconLabel,
             text,
             textStyle,
@@ -112,12 +120,82 @@ export default class ButtonFactory {
             return null;
         }
 
-        // Get size preset
-        const preset = ButtonFactory.SIZE_PRESETS[size] || ButtonFactory.SIZE_PRESETS.small;
+        // Get shape preset or calculate from width/height
+        // Priority: width/height > shape preset
+        // Default to 'square' if neither width/height nor shape is provided
+        let preset;
+        if (width !== undefined && height !== undefined) {
+            // Use simple width/height - auto-calculate edge sizes and hit areas
+            // Calculate proportional edge sizes (25% of dimension, clamped to reasonable bounds)
+            const leftWidth = Math.max(20, Math.min(60, Math.round(width * 0.25)));
+            const rightWidth = leftWidth; // Symmetric
+            const topHeight = Math.max(20, Math.min(50, Math.round(height * 0.25)));
+            const bottomHeight = topHeight; // Symmetric
+            
+            // Calculate hit areas (90% of button size, centered)
+            const hitAreaWidth = width * 0.9;
+            const hitAreaHeight = height * 0.9;
+            const containerHitArea = {
+                x: -hitAreaWidth / 2,
+                y: -hitAreaHeight / 2,
+                width: hitAreaWidth,
+                height: hitAreaHeight
+            };
+            
+            preset = {
+                containerHitArea: containerHitArea,
+                nineslice: {
+                    width: width,
+                    height: height,
+                    leftWidth: leftWidth,
+                    rightWidth: rightWidth,
+                    topHeight: topHeight,
+                    bottomHeight: bottomHeight
+                },
+                ninesliceHitArea: {
+                    x: 0,
+                    y: 0,
+                    width: hitAreaWidth,
+                    height: hitAreaHeight
+                }
+            };
+        } else {
+            // Use shape preset (default to 'square' if not provided)
+            const buttonShape = shape || 'square';
+            preset = ButtonFactory.SHAPE_PRESETS[buttonShape] || ButtonFactory.SHAPE_PRESETS.square;
+        }
 
-        // Create container
-        const container = scene.add.container(position.x, position.y);
+        // Get button dimensions for origin calculation
+        const baseButtonWidth = preset.nineslice.width;
+        const baseButtonHeight = preset.nineslice.height;
+        // Account for startScale since the button will be scaled
+        const buttonWidth = baseButtonWidth * startScale;
+        const buttonHeight = baseButtonHeight * startScale;
+        
+        // Calculate origin offset
+        // Since container position currently represents center (0.5, 0.5), we adjust based on desired origin
+        // To move from center (0.5) to desired origin, we calculate: (currentOrigin - desiredOrigin) * dimension
+        // For bottom-center (0.5, 1.0): offsetY = (0.5 - 1.0) * height = -0.5 * height (move up)
+        // This moves the container up so its bottom-center aligns with the position
+        const offsetX = (0.5 - origin.x) * buttonWidth;
+        const offsetY = (0.5 - origin.y) * buttonHeight;
+        
+        // Debug logging
+        console.log('[ButtonFactory] Origin calculation:', {
+            label,
+            origin: { x: origin.x, y: origin.y },
+            baseDimensions: { width: baseButtonWidth, height: baseButtonHeight },
+            startScale,
+            scaledDimensions: { width: buttonWidth, height: buttonHeight },
+            offset: { x: offsetX, y: offsetY },
+            originalPosition: position,
+            finalPosition: { x: position.x + offsetX, y: position.y + offsetY }
+        });
+        
+        // Create container with origin-adjusted position
+        const container = scene.add.container(position.x + offsetX, position.y + offsetY);
         container.label = label; // Set label for finding buttons later
+        
         const containerHitArea = hitArea || preset.containerHitArea;
         container.setInteractive(
             new Phaser.Geom.Rectangle(containerHitArea.x, containerHitArea.y, containerHitArea.width, containerHitArea.height),
@@ -170,11 +248,52 @@ export default class ButtonFactory {
             }
         }
 
+        // Determine if button is "rect" (large) based on width/height or shape preset (for text sizing)
+        let isLarge = false;
+        if (width !== undefined && height !== undefined) {
+            isLarge = width >= 250 || height >= 120;
+        } else {
+            const buttonShape = shape || 'square';
+            isLarge = buttonShape === 'rect';
+        }
+
         // Create content based on button type
         if (buttonType === 'icon') {
             const iconImage = scene.add.image(0, 0, icon);
-            iconImage.scaleX = iconScale;
-            iconImage.scaleY = iconScale;
+            
+            // Calculate icon scale relative to button dimensions
+            // iconScale is now a multiplier of the button size (e.g., 1.0 = 100% of button, 0.75 = 75% of button)
+            let calculatedScale = 0.75; // Default fallback
+            
+            if (typeof iconScale === 'number' && iconScale > 0) {
+                // Get button dimensions (from preset or custom width/height)
+                const buttonWidth = preset.nineslice.width;
+                const buttonHeight = preset.nineslice.height;
+                
+                // Get icon texture dimensions
+                if (scene.textures.exists(icon)) {
+                    const iconTexture = scene.textures.get(icon);
+                    const iconWidth = iconTexture.source[0].width || iconTexture.width || 128;
+                    const iconHeight = iconTexture.source[0].height || iconTexture.height || 128;
+                    
+                    // Calculate target size (button size * iconScale)
+                    const targetWidth = buttonWidth * iconScale;
+                    const targetHeight = buttonHeight * iconScale;
+                    
+                    // Calculate scale needed to fit icon within target size (maintain aspect ratio)
+                    const scaleX = targetWidth / iconWidth;
+                    const scaleY = targetHeight / iconHeight;
+                    // Use smaller scale to ensure icon fits within button
+                    calculatedScale = Math.min(scaleX, scaleY);
+                } else {
+                    // Texture not found, use fallback
+                    console.warn(`[ButtonFactory] Icon texture '${icon}' not found, using default scale`);
+                    calculatedScale = iconScale;
+                }
+            }
+            
+            iconImage.scaleX = calculatedScale;
+            iconImage.scaleY = calculatedScale;
             container.add(iconImage);
             content = iconImage;
             
@@ -188,7 +307,7 @@ export default class ButtonFactory {
                 align: "center",
                 color: "#ffffffff",
                 fontFamily: "Lato-Bold",
-                fontSize: size === 'large' ? "60px" : "40px",
+                fontSize: isLarge ? "60px" : "40px",
                 fontStyle: "bold",
                 stroke: "#000000ff",
                 ...textStyle
@@ -205,14 +324,19 @@ export default class ButtonFactory {
                 const defaultSecondaryStyle = {
                     color: "#ffffffff",
                     fontFamily: "Lato-Bold",
-                    fontSize: size === 'large' ? "36px" : "28px",
+                    fontSize: isLarge ? "36px" : "28px",
                     stroke: "#000000ff",
                     ...secondaryTextStyle
                 };
-                const secondaryTextObj = scene.add.text(0, size === 'large' ? 30 : 20, secondaryText, {});
+                const secondaryTextObj = scene.add.text(0, isLarge ? 30 : 20, secondaryText, {});
                 secondaryTextObj.setOrigin(0.5, 0.5);
                 secondaryTextObj.setStyle(defaultSecondaryStyle);
                 container.add(secondaryTextObj);
+                
+                // Apply startScale to container if provided (after all content is added)
+                if (startScale !== undefined && startScale !== 1.0) {
+                    container.setScale(startScale, startScale);
+                }
                 
                 // Return secondary text reference as well
                 return {
@@ -223,6 +347,11 @@ export default class ButtonFactory {
                     label
                 };
             }
+        }
+
+        // Apply startScale to container if provided (after all content is added)
+        if (startScale !== undefined && startScale !== 1.0) {
+            container.setScale(startScale, startScale);
         }
 
         return {
@@ -271,18 +400,19 @@ export default class ButtonFactory {
         const {
             label,
             buttonType,
-            size = 'small',
+            shape,
             position = { x: 0, y: 0 },
             hitArea,
             themeSupport = true,
             icon,
-            iconScale = 0.75,
+            iconScale = 0.8,
             iconLabel,
             text,
             textStyle
         } = config;
 
-        const preset = ButtonFactory.SIZE_PRESETS[size] || ButtonFactory.SIZE_PRESETS.small;
+        const buttonShape = shape || 'square';
+        const preset = ButtonFactory.SHAPE_PRESETS[buttonShape] || ButtonFactory.SHAPE_PRESETS.square;
         const containerHitArea = hitArea || preset.containerHitArea;
 
         const definition = {
@@ -367,7 +497,7 @@ export default class ButtonFactory {
                 align: "center",
                 color: "#ffffffff",
                 fontFamily: "Lato-Bold",
-                fontSize: size === 'large' ? "60px" : "40px",
+                fontSize: buttonShape === 'rect' ? "60px" : "40px",
                 fontStyle: "bold",
                 stroke: "#000000ff",
                 ...textStyle

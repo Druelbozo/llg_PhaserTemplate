@@ -10,7 +10,7 @@ import StateManager from "../prefabs/game/StateManager.js";
 /* START-USER-IMPORTS */
 import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
 import ButtonFactory from '../utils/ui/ButtonFactory.js';
-import ButtonManager from '../services/UI/ButtonManager.js';
+import ButtonManager from '../services/ui/ButtonManager.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -29,28 +29,38 @@ export default class Level extends Phaser.Scene {
 	/** @returns {void} */
 	editorCreate() {
 
-		// dino
-		const dino = this.add.image(540, 288, "dino");
+		// ScreenAnchor uses reference dimensions (1080x1920) to calculate position ratios
+		// Position dino at center of reference screen so ScreenAnchor calculates widthPos=0.5, heightPos=0.5
+		const refCenterX = 1080 / 2; // 540 - center of reference width
+		const refCenterY = 1920 / 2; // 960 - center of reference height
+
+		// dino - positioned at reference center (ScreenAnchor will handle actual centering)
+		const dino = this.add.image(refCenterX, refCenterY, "dino");
 		dino.setInteractive(new Phaser.Geom.Rectangle(0, 0, 250, 250), Phaser.Geom.Rectangle.Contains);
 
-		// screenAnchor
-		new ScreenAnchor(dino);
+		// screenAnchor - will calculate widthPos=0.5, heightPos=0.5 from refCenterX/refCenterY
+		const screenAnchor = new ScreenAnchor(dino);
 
-		// welcome
-		const welcome = this.add.text(540, 478, "", {});
+		// Calculate text positions below dino (using reference dimensions)
+		// ScreenAnchor will handle responsive positioning
+		const textSpacing = 60; // Space between elements
+		const dinoBottom = refCenterY + (dino.height / 2); // Bottom of dino (from reference center)
+
+		// welcome - positioned below dino, centered horizontally
+		const welcome = this.add.text(refCenterX, dinoBottom + textSpacing, "", {});
 		welcome.setOrigin(0.5, 0.5);
 		welcome.text = "THIS IS REGULAR TEXT";
 		welcome.setStyle({ "fontFamily": "Lato-Bold", "fontSize": "30px" });
 
-		// screenAnchor_1
-		new ScreenAnchor(welcome);
+		// screenAnchor_1 - will calculate position ratios from initial position
+		const screenAnchor_1 = new ScreenAnchor(welcome);
 
-		// text
-		const text = new Text(this, 540, 535);
+		// text - positioned below welcome text, centered horizontally
+		const text = new Text(this, refCenterX, dinoBottom + textSpacing * 2);
 		this.add.existing(text);
 
-		// screenAnchor_2
-		new ScreenAnchor(text);
+		// screenAnchor_2 - will calculate position ratios from initial position
+		const screenAnchor_2 = new ScreenAnchor(text);
 
 		// musicManager
 		const musicManager = new MusicManager(this, 0, 0);
@@ -122,20 +132,27 @@ export default class Level extends Phaser.Scene {
 				icon_sound_on_128: iconExists
 			});
 		} else {
+			// Center button horizontally, position at bottom with same inset as top
+			const insetY = 80; // Vertical inset
+			const buttonX = this.scale.width / 2;
+			const buttonY = this.scale.height - insetY; // Position from bottom with same inset
+			
 			const soundButtonResult = ButtonFactory.createButton(this, {
 				label: 'soundButton',
 				buttonType: 'icon',
 				icon: 'icon_sound_on_128',
 				iconLabel: 'soundIcon',
-				iconScale: 0.75,
-				size: 'small',
-				position: { x: 100, y: 100 },
-				themeSupport: true
+				startScale: 0.75,
+				position: { x: buttonX, y: buttonY },
+				origin: { x: 0.5, y: 0.5 }  // Center-center
+				//iconScale: 0.8,
+				//shape: 'square',
+				//width: 150,
+				//height: 150
 			});
 
 			if (soundButtonResult) {
 				const soundButton = soundButtonResult.container;
-				const soundBtn_Main = soundButtonResult.nineslice;
 				this.soundIcon = soundButtonResult.content;
 				
 				// Add button to scene
