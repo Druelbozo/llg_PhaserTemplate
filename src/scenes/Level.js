@@ -9,6 +9,7 @@ import MusicManager from "../prefabs/audio/MusicManager.js";
 import StateManager from "../prefabs/game/StateManager.js";
 /* START-USER-IMPORTS */
 import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
+import ButtonFactory from '../utils/ui/ButtonFactory.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -95,6 +96,60 @@ export default class Level extends Phaser.Scene {
 			// Initialize background scaling service for automatic resize scaling
 			this.backgroundScalingService = new BackgroundScalingService(this);
 			this.backgroundScalingService.startAutoScaling(this.background);
+		}
+
+		// Ensure theme data is available (fallback to Preload scene if not set)
+		if (!this.themeData) {
+			const preloadScene = this.scene.get('Preload');
+			if (preloadScene && preloadScene.themeData) {
+				this.themeData = preloadScene.themeData;
+			}
+		}
+
+		// Create test sound button using ButtonFactory
+		// Assets should be loaded before Level scene starts, so we can create immediately
+		// Verify textures exist for safety
+		const btnMainExists = this.textures.exists('Btn_Main');
+		const iconExists = this.textures.exists('icon_sound_on_128');
+		
+		if (!btnMainExists || !iconExists) {
+			console.error('[Level] Required textures not found!', {
+				Btn_Main: btnMainExists,
+				icon_sound_on_128: iconExists
+			});
+		} else {
+			const soundButtonResult = ButtonFactory.createButton(this, {
+				label: 'soundButton',
+				buttonType: 'icon',
+				icon: 'icon_sound_on_128',
+				iconLabel: 'soundIcon',
+				iconScale: 0.75,
+				size: 'small',
+				position: { x: 100, y: 100 },
+				themeSupport: true
+			});
+
+			if (soundButtonResult) {
+				const soundButton = soundButtonResult.container;
+				const soundBtn_Main = soundButtonResult.nineslice;
+				this.soundIcon = soundButtonResult.content;
+				
+				// Add button to scene
+				this.add.existing(soundButton);
+				
+				// Add click handler
+				soundBtn_Main.on('pointerdown', () => {
+					console.log('Sound button clicked!');
+				});
+			} else {
+				console.error('[Level] ButtonFactory.createButton returned null/undefined');
+			}
+		}
+
+		// Emit onGameInitalized event for theme scriptNodes AFTER buttons are created
+		// This ensures the scriptNodes have set up their event listeners first
+		if (this.themeData) {
+			this.events.emit("onGameInitalized");
 		}
 
 		this.dino.on("pointerdown", () => {

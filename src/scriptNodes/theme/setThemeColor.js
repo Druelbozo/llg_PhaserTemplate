@@ -32,20 +32,29 @@ export default class setThemeColor extends ScriptNode {
 
 	execute()
 	{
-		const theme = this.scene.prefab_ScratchManager.themeData;
+		// Project-agnostic theme data access: prefer this.scene.themeData, fallback to prefab_ScratchManager for backward compatibility
+		const theme = this.scene.themeData || (this.scene.prefab_ScratchManager && this.scene.prefab_ScratchManager.themeData);
+		if (!theme) {
+			console.warn('[setThemeColor] Theme data not found on scene. Make sure theme data is stored as this.scene.themeData');
+			return;
+		}
 
 
 		let hex = theme.themeColors.buttonColor.replace("#", "").substring(0,6)
 		let tint = parseInt(hex, 16);
 
+		console.log('[setThemeColor] Applying buttonColor:', hex, 'tint:', tint, 'to object:', this.gameObject.type, this.gameObject.label || 'no label');
+		
 		if(this.objectType == "Image") this.gameObject.setTint(tint);
 		if(this.objectType == "Text") this.gameObject.setTint(tint);
 		if(this.objectType == "Shape") this.gameObject.setFillStyle(tint);
 
 		// Apply buttonContentColor to Image and Text children if it exists
 		if (theme.themeColors && theme.themeColors.buttonContentColor) {
+			console.log('[setThemeColor] buttonContentColor found:', theme.themeColors.buttonContentColor);
 			// Try to find the container - first try parent, then try to find it in the scene
 			let buttonContainer = this.gameObject.parent;
+			console.log('[setThemeColor] Parent container:', buttonContainer ? (buttonContainer.type + ' ' + (buttonContainer.label || 'no label')) : 'null');
 
 			// If parent is not a Container, try to find the container by searching the scene
 			if (!buttonContainer || !(buttonContainer instanceof Phaser.GameObjects.Container)) {
@@ -80,6 +89,7 @@ export default class setThemeColor extends ScriptNode {
 
 			// Validate that parent is a Container
 			if (buttonContainer && buttonContainer instanceof Phaser.GameObjects.Container) {
+				console.log('[setThemeColor] Found container with', buttonContainer.list ? buttonContainer.list.length : 0, 'children');
 				// Check if this is the balance container - skip applying buttonContentColor to balance text
 				const isBalanceContainer = this.scene.balanceContainer === buttonContainer ||
 					(buttonContainer.list && buttonContainer.list.some(child => 
@@ -95,6 +105,8 @@ export default class setThemeColor extends ScriptNode {
 					const contentColorTint = parseInt(contentColorHex6, 16);
 					const contentColorHexString = `#${contentColorHex6}`;
 
+					console.log('[setThemeColor] Applying buttonContentColor:', contentColorHexString, 'tint:', contentColorTint);
+
 					// Iterate through all children of the button container
 					if (buttonContainer.list && buttonContainer.list.length > 0) {
 						for (let i = 0; i < buttonContainer.list.length; i++) {
@@ -102,13 +114,17 @@ export default class setThemeColor extends ScriptNode {
 
 							// Skip the button backing itself (this.gameObject) - it already has buttonColor applied
 							if (child === this.gameObject) {
+								console.log('[setThemeColor] Skipping nineslice (button backing)');
 								continue;
 							}
+
+							console.log('[setThemeColor] Processing child:', child.type, child.texture ? child.texture.key : 'no texture');
 
 							// Apply tint to Image children
 							if (child instanceof Phaser.GameObjects.Image) {
 								// Use setTintFill to replace the image color completely (for white images)
 								child.setTintFill(contentColorTint);
+								console.log('[setThemeColor] Applied tint to Image:', child.texture ? child.texture.key : 'no texture');
 							}
 							// Update color style for Text children (preserving other styles)
 							else if (child instanceof Phaser.GameObjects.Text) {
@@ -116,10 +132,15 @@ export default class setThemeColor extends ScriptNode {
 								child.setStyle({
 									color: contentColorHexString
 								});
+								console.log('[setThemeColor] Applied color to Text:', child.text);
 							}
 						}
 					}
+				} else {
+					console.log('[setThemeColor] Skipping balance container');
 				}
+			} else {
+				console.warn('[setThemeColor] Could not find button container for buttonContentColor');
 			}
 		}
 	}

@@ -20,8 +20,10 @@ export default class Preload extends Phaser.Scene {
 
 	/** @returns {void} */
 	editorPreload() {
-
-		this.load.pack("asset-pack", "assets/asset-pack.json");
+		// Add cache-busting parameter to ensure asset pack reloads
+		const cacheBuster = Date.now();
+		console.log('[Preload] Loading asset pack: assets/asset-pack.json');
+		this.load.pack("asset-pack", `assets/asset-pack.json?t=${cacheBuster}`);
 	}
 
 	/** @returns {void} */
@@ -76,13 +78,9 @@ export default class Preload extends Phaser.Scene {
 	_themeImagesVerified = new Set(); // Track which theme images have been verified as ready
 
 	async preload() {
-
+		// Show the loading screen first
 		this.editorCreate();
 		this.customEditorCreate();
-
-		this.editorPreload();
-
-		const width =  this.progressBar.width;
 
 		// Initialize theme image tracking
 		this._themeImageKeys.clear();
@@ -91,17 +89,80 @@ export default class Preload extends Phaser.Scene {
 		this._themeImagesLoading = false;
 		this._themeImagesQueued = false;
 
-
 		this._themeImagesVerified = new Set();
 		this._themeImagesEventFired = new Set();
 		this._themeImagesFailed = new Set();
 
+		// Store progress bar dimensions for later use
+		const progressBarWidth = 256;
+		const progressBarHeight = 20;
+		const progressBarRadius = 6;
+		const centerX = this.scale.width / 2;
+		const centerY = this.scale.height / 2;
+		const progressBarX = centerX - (progressBarWidth / 2);
+		const progressBarY = centerY + 20;
+
+		this._progressBarX = progressBarX;
+		this._progressBarY = progressBarY;
+		this._progressBarWidth = progressBarWidth;
+		this._progressBarHeight = progressBarHeight;
+		this._progressBarRadius = progressBarRadius;
+
+		// Reserve progress ranges:
+		// 0-85%: Phaser loader progress (common assets + theme images queued)
+		// 85-100%: Theme image loading phase (when waiting in create())
 		this._LOADER_MAX_PROGRESS = 0.85;
 
+		// Queue common assets FIRST (asset-pack.json with button factory assets)
+		// This ensures button textures are loaded before Level scene starts
+		this.editorPreload();
+		
+		// Log what's in the loader queue after queuing common assets
+		console.log('[Preload] Common assets queued. Loader queue size:', this.load.list.size);
+		
+		// Listen for pack file completion to verify asset pack is processed
+		this.load.once('filecomplete-pack-asset-pack', () => {
+			console.log('[Preload] ✅ Asset pack JSON file loaded');
+		});
+		
+		// Listen for individual asset completions from the pack
+		this.load.on('filecomplete-image-Btn_Main', () => {
+			console.log('[Preload] ✅ Btn_Main texture loaded');
+		});
+		this.load.on('filecomplete-image-icon_sound_on_128', () => {
+			console.log('[Preload] ✅ icon_sound_on_128 texture loaded');
+		});
+		this.load.on('filecomplete-image-dino', () => {
+			console.log('[Preload] ✅ dino texture loaded');
+		});
+		
+		// Listen for loader errors
+		this.load.on('loaderror', (file) => {
+			console.error('[Preload] ❌ Load error for file:', file.key, file.type, file.url);
+		});
+		
+		// Listen for loader complete to verify all assets loaded
+		this.load.once('complete', () => {
+			console.log('[Preload] ✅ Loader complete. Textures available:', {
+				Btn_Main: this.textures.exists('Btn_Main'),
+				icon_sound_on_128: this.textures.exists('icon_sound_on_128'),
+				dino: this.textures.exists('dino'),
+				totalTextures: this.textures.list.size
+			});
+		});
+
+		// CRITICAL: Fetch theme JSON and queue theme-specific assets
+		// We do this AFTER queuing common assets, but BEFORE loader starts
+		// The loader won't start until preload() completes, so we have time
 		await this.loadTheme();
+		
+		// Log final loader queue size
+		console.log('[Preload] All assets queued. Final loader queue size:', this.load.list.size);
 
+		// Set up progress listeners AFTER theme assets are queued
 		this.load.on("progress", (progress) => {
-
+			// Cap progress at LOADER_MAX_PROGRESS during normal loading
+			// This reserves the remaining 15% for theme image loading phase
 			const cappedProgress = Math.min(progress, this._LOADER_MAX_PROGRESS);
 			this.updateProgressBar(cappedProgress);
 		});
@@ -115,8 +176,8 @@ export default class Preload extends Phaser.Scene {
 		}
 		
 		const clampedProgress = Math.max(0, Math.min(1, progress));
-		//this.progressBar.clear();
-		//this.progressBar.fillGradientStyle(0x7C3AED, 0x7C3AED, 0xC084FC, 0xC084FC, 1);
+		this.progressBar.clear();
+		this.progressBar.fillGradientStyle(0x7C3AED, 0x7C3AED, 0xC084FC, 0xC084FC, 1);
 		this.progressBar.fillRoundedRect
 		(
 			this._progressBarX, 
@@ -142,6 +203,8 @@ export default class Preload extends Phaser.Scene {
 				console.log(`Theme loaded: Themes/${selectedTheme}.json`);
 
 				const themeData = await themeResponse.json();
+				// Store theme data on scene for project-agnostic access by scriptNodes
+				this.themeData = themeData;
 				this._themeImagesLoading = true;
 				this.checkType(themeData);
 				this._themeImagesQueued = true;
@@ -308,6 +371,23 @@ export default class Preload extends Phaser.Scene {
 	}
 
 	create() {
+		// Verify common assets are loaded before starting Level scene
+		const btnMainExists = this.textures.exists('Btn_Main');
+		const iconExists = this.textures.exists('icon_sound_on_128');
+		const dinoExists = this.textures.exists('dino');
+		
+		console.log('[Preload] Asset verification before Level start:', {
+			Btn_Main: btnMainExists,
+			icon_sound_on_128: iconExists,
+			dino: dinoExists,
+			totalTextures: this.textures.list.size
+		});
+
+		// Pass theme data to Level scene before starting
+		const levelScene = this.scene.get("Level");
+		if (levelScene && this.themeData) {
+			levelScene.themeData = this.themeData;
+		}
 
 		this.scene.start("Level");
 	}

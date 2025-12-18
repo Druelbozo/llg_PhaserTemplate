@@ -32,7 +32,11 @@ export default class setThemeText extends ScriptNode {
 	// Write your code here.
 	setTheme()
 	{
-		const theme = this.scene.prefab_ScratchManager.themeData
+		if (!this.scene.themeData) {
+			console.warn('[setThemeText] Theme data not found on scene. Make sure theme data is stored as this.scene.themeData');
+			return;
+		}
+		const theme = this.scene.themeData;
 		let data;
 
 

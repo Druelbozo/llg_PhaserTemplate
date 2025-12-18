@@ -19,6 +19,16 @@
                 "descriptors": {},
                 "type": "font",
                 "key": "Lato-Regular"
+            },
+            {
+                "url": "assets/Images/UI/Buttons/Btn_Main.png",
+                "key": "Btn_Main",
+                "type": "image"
+            },
+            {
+                "url": "assets/Images/UI/Icons/icon_sound_on_128.png",
+                "key": "icon_sound_on_128",
+                "type": "image"
             }
         ]
     },

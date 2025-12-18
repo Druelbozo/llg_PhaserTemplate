@@ -3,5 +3,9 @@
     "background": {
       "imageKey": "background-cloth-plain"
     }
+  },
+  "themeColors": {
+    "buttonColor": "#5700b9",
+    "buttonContentColor": "#ffffff"
   }
 }
