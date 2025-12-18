@@ -297,19 +297,14 @@ export default class ButtonFactory {
         } else if (buttonType === 'text') {
             // Get font from theme if available
             let themeFontFamily = "Lato-Bold";
-            let themeFontWeight = null;
             
             if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.text) {
                 const themeText = scene.themeData.themeColors.text;
                 if (themeText.fontFamily) {
-                    // Use FontUtils to map fontFamily + fontWeight correctly
-                    const fontInfo = FontUtils.getFontFamilyWithWeight(
-                        themeText.fontFamily,
-                        themeText.fontWeight || 'bold',
-                        scene.themeData
-                    );
-                    themeFontFamily = FontUtils.getSafeFontFamilySync(fontInfo.fontFamily);
-                    themeFontWeight = fontInfo.fontWeight;
+                    // Use fontFamily directly - no fontWeight mapping needed
+                    // For local fonts: use specific family name (e.g., "Lato-Bold", "Lato-Black")
+                    // For Google fonts: use base name (e.g., "Cinzel") - weight is determined by fonts.google[].weights array
+                    themeFontFamily = FontUtils.getSafeFontFamilySync(themeText.fontFamily);
                 }
             }
 
@@ -323,11 +318,6 @@ export default class ButtonFactory {
                 stroke: "#000000ff",
                 ...textStyle
             };
-
-            // Add fontWeight if provided by theme (for Google Fonts)
-            if (themeFontWeight !== null) {
-                defaultTextStyle.fontWeight = themeFontWeight;
-            }
 
             const textObj = scene.add.text(0, 0, text, {});
             textObj.setOrigin(0.5, 0.5);
@@ -344,11 +334,6 @@ export default class ButtonFactory {
                     stroke: "#000000ff",
                     ...secondaryTextStyle
                 };
-
-                // Add fontWeight if provided by theme (for Google Fonts)
-                if (themeFontWeight !== null) {
-                    defaultSecondaryStyle.fontWeight = themeFontWeight;
-                }
 
                 const secondaryTextObj = scene.add.text(0, isLarge ? 30 : 20, secondaryText, {});
                 secondaryTextObj.setOrigin(0.5, 0.5);

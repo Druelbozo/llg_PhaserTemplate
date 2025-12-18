@@ -16,14 +16,7 @@
   font-style: normal;
 }
 
-/* Regular (400) - Default Lato */
-@font-face {
-  font-family: 'Lato';
-  src: url('Lato-Regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-}
-
+/* Regular (400) */
 @font-face {
   font-family: 'Lato-Regular';
   src: url('Lato-Regular.ttf') format('truetype');

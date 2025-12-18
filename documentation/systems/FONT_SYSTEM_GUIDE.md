@@ -13,7 +13,7 @@ The llg_PhaserTemplate project features a **comprehensive hybrid font system** t
 3. [Theme System Font Configuration](#theme-system-font-configuration)
 4. [Font Loading Flow](#font-loading-flow)
 5. [Font Application in Themes](#font-application-in-themes)
-6. [fontFamily and fontWeight Together](#fontfamily-and-fontweight-together)
+6. [Font Family Selection](#font-family-selection)
 7. [Best Practices](#best-practices)
 8. [Troubleshooting](#troubleshooting)
 
@@ -27,7 +27,7 @@ The llg_PhaserTemplate project features a **comprehensive hybrid font system** t
 ┌─────────────────────────────────────────────────────────────┐
 │                    Theme JSON Files                          │
 │  Defines fonts.google[] and fonts.local[] arrays            │
-│  Defines themeColors.text.fontFamily and fontWeight         │
+│  Defines themeColors.text.fontFamily                         │
 └──────────────────────┬──────────────────────────────────────┘
                        │
                        ▼
@@ -44,7 +44,7 @@ The llg_PhaserTemplate project features a **comprehensive hybrid font system** t
 │                  FontUtils.js                                │
 │  - loadFont() - Single Google Font                          │
 │  - loadFonts() - Multiple Google Fonts                      │
-│  - getFontFamilyWithWeight() - Maps fontFamily + fontWeight │
+│  - getSafeFontFamilySync() - Fallback mechanism            │
 │  - getSafeFontFamilySync() - Fallback mechanism            │
 │  - Caching, verification, fallbacks                         │
 └──────────────────────┬──────────────────────────────────────┘
@@ -301,33 +301,9 @@ const safeFont = await FontUtils.getSafeFontFamily('Roboto', 'Lato-Regular');
 
 #### `getFontFamilyWithWeight(fontFamily, fontWeight, theme)`
 
-Gets font family with weight, checking theme for weight-specific variants. This is crucial for understanding how `fontFamily` and `fontWeight` work together.
+**Note:** This method is available in FontUtils but is not used by ButtonFactory. ButtonFactory uses `fontFamily` directly from `themeColors.text.fontFamily` without any weight mapping.
 
-**Parameters:**
-- `fontFamily` (string): Base font family name (e.g., 'Lato', 'Cinzel')
-- `fontWeight` (string|number): Font weight ('400', '700', '900', 'normal', 'bold')
-- `theme` (object, optional): Theme object with `fonts.local` and `fonts.google` arrays
-
-**Returns:** `Object` with `{ fontFamily: string, fontWeight: string|number|null }`
-
-**Example:**
-```javascript
-// For Lato with weight 900 (maps to Lato-Black)
-const result = FontUtils.getFontFamilyWithWeight('Lato', '900', theme);
-// Returns: { fontFamily: 'Lato-Black', fontWeight: null }
-
-// For Google Font (Roboto) with weight 700
-const result = FontUtils.getFontFamilyWithWeight('Roboto', '700', theme);
-// Returns: { fontFamily: 'Roboto', fontWeight: '700' }
-```
-
-**How it works:**
-1. Checks if theme has local fonts with weight-specific variants (e.g., 'Lato-Bold', 'Lato-Black')
-2. If found, returns variant name and sets `fontWeight` to `null` (weight is in the name)
-3. If Google Font, returns base name and includes `fontWeight` in style
-4. For other fonts, returns base name with `fontWeight`
-
-**This is the key to understanding fontFamily + fontWeight!**
+For local fonts, use the specific variant name directly (e.g., "Lato-Bold", "Lato-Black"). For Google fonts, the weight is determined by the `fonts.google[].weights` array (must have exactly 1 item).
 
 #### `getLatoFontFamily(fontFamily, fontWeight)`
 
@@ -439,7 +415,12 @@ Every theme JSON file can include a `fonts` section that defines both Google Fon
 - Font names are case-sensitive: "Creepster" not "creepster"
 - Only specify weights that exist for the font (check Google Fonts website)
 - Each weight must be a multiple of 100 (100, 200, 300, 400, 500, 600, 700, 800, 900)
-- ⚠️ **Weight Limitation**: When using a specific `fontWeight` in your theme (e.g., `titleText.font.weight: "900"`), the `weights` array **must contain only that single weight** for Phaser to properly apply font weights to Google Fonts.
+- ⚠️ **Critical Limitation**: The `weights` array **must contain exactly 1 item** for Google Fonts to load properly
+  - ✅ Works: `"weights": ["400"]`
+  - ❌ Fails: `"weights": ["400", "700"]` (more than 1 item - font won't load)
+  - ❌ Fails: `"weights": "400"` (not an array - won't work)
+  - ❌ Fails: `"weights": 400` (not an array - won't work)
+- The weight specified in `weights` array is the weight that will be used for that font family
 
 **Example:**
 ```json
@@ -450,10 +431,25 @@ Every theme JSON file can include a `fonts` section that defines both Google Fon
   },
   {
     "family": "Cinzel",
-    "weights": ["400", "600", "700", "900"]
+    "weights": ["400"]
   }
 ]
 ```
+
+**Note:** Each Google Font entry should have exactly one weight in the `weights` array. If you need multiple weights, create separate entries:
+```json
+"google": [
+  {
+    "family": "Cinzel",
+    "weights": ["400"]
+  },
+  {
+    "family": "Cinzel",
+    "weights": ["700"]
+  }
+]
+```
+However, this approach may cause conflicts. It's recommended to use only one weight per font family.
 
 ### Local Fonts Configuration
 
@@ -476,6 +472,8 @@ Every theme JSON file can include a `fonts` section that defines both Google Fon
 2. The CSS file is loaded via WebFont.js
 3. Font family name in theme must match the `font-family` in the CSS file
 4. For weight-specific variants (like Lato), each variant needs its own entry
+5. **No fontWeight needed**: The weight is already in the family name (e.g., "Lato-Bold", "Lato-Black")
+6. In `themeColors.text.fontFamily`, use the specific variant name directly (e.g., "Lato-Bold", not "Lato" with a weight)
 
 **Example - Lato Font Variants:**
 ```json
@@ -502,7 +500,8 @@ Every theme JSON file can include a `fonts` section that defines both Google Fon
 **Why Multiple Entries for Lato?**
 - Lato has separate font files for each weight (Lato-Regular.ttf, Lato-Bold.ttf, Lato-Black.ttf)
 - Each weight variant is registered as a separate font family
-- This allows the system to map `fontFamily: "Lato"` + `fontWeight: "900"` → `"Lato-Black"`
+- Use the specific variant name directly in `themeColors.text.fontFamily` (e.g., "Lato-Bold", "Lato-Black")
+- No `fontWeight` property is needed - the weight is already in the family name
 
 ### CSS File Structure for Local Fonts
 
@@ -548,7 +547,7 @@ Each local font requires a CSS file with `@font-face` declarations:
 ```
 1. Theme JSON Loaded
    └─> Contains fonts.google[] and fonts.local[]
-   └─> Contains themeColors.text.fontFamily and fontWeight
+   └─> Contains themeColors.text.fontFamily
 
 2. Preload.loadTheme() called
    └─> Fetches theme JSON file
@@ -581,7 +580,7 @@ Each local font requires a CSS file with `@font-face` declarations:
 
 7. ButtonFactory applies fonts to text buttons
    ├─> Reads themeColors.text from scene.themeData
-   ├─> FontUtils.getFontFamilyWithWeight() maps fontFamily + fontWeight
+   ├─> Uses fontFamily directly from themeColors.text
    ├─> FontUtils.getSafeFontFamilySync() provides fallback
    └─> Text buttons styled with theme font
 ```
@@ -593,8 +592,13 @@ Each local font requires a CSS file with `@font-face` declarations:
 ```json
 {
   "fonts": {
-    "google": [{ "family": "Anton", "weights": ["400"] }],
-    "local": [{ "family": "Lato", "css": "assets/fonts/lato/lato-font.css" }]
+    "google": [{ "family": "Cinzel", "weights": ["400"] }],
+    "local": [{ "family": "Lato-Bold", "css": "assets/Fonts/Lato/lato-font.css" }]
+  },
+  "themeColors": {
+    "text": {
+      "fontFamily": "Cinzel"
+    }
   }
 }
 ```
@@ -651,22 +655,14 @@ WebFont.load({
 if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.text) {
     const themeText = scene.themeData.themeColors.text;
     
-    // Map fontFamily + fontWeight correctly
-    const fontInfo = FontUtils.getFontFamilyWithWeight(
-        themeText.fontFamily,
-        themeText.fontWeight || 'bold',
-        scene.themeData
-    );
-    // Returns: { fontFamily: 'Lato-Black', fontWeight: null } for local fonts
-    // Returns: { fontFamily: 'Cinzel', fontWeight: '400' } for Google Fonts
-    
-    const safeFont = FontUtils.getSafeFontFamilySync(fontInfo.fontFamily);
-    // Returns: 'Lato-Black' if available, 'Lato-Regular' if not
-    
-    // Apply to text style
-    defaultTextStyle.fontFamily = safeFont;
-    if (fontInfo.fontWeight !== null) {
-        defaultTextStyle.fontWeight = fontInfo.fontWeight;
+    if (themeText.fontFamily) {
+        // Use fontFamily directly - no fontWeight mapping needed
+        // For local fonts: use specific family name (e.g., "Lato-Bold", "Lato-Black")
+        // For Google fonts: use base name (e.g., "Cinzel") - weight is determined by fonts.google[].weights array
+        const safeFont = FontUtils.getSafeFontFamilySync(themeText.fontFamily);
+        
+        // Apply to text style
+        defaultTextStyle.fontFamily = safeFont;
     }
     
     textObj.setStyle(defaultTextStyle);
@@ -682,28 +678,55 @@ if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColor
 In this project, fonts are applied to ButtonFactory text buttons through the theme system:
 
 #### Button Text Configuration
+
+**For Local Fonts:**
+Use the specific font family name directly (weight is already in the name):
 ```json
 {
   "themeColors": {
     "text": {
-      "fontFamily": "Lato",
-      "fontWeight": "900"
+      "fontFamily": "Lato-Bold"
     }
   }
 }
 ```
 
-Or for Google Fonts:
+Or:
 ```json
 {
   "themeColors": {
     "text": {
-      "fontFamily": "Cinzel",
-      "fontWeight": "400"
+      "fontFamily": "Lato-Black"
     }
   }
 }
 ```
+
+**For Google Fonts:**
+Use the base font family name. The weight is determined by the `fonts.google[].weights` array:
+```json
+{
+  "fonts": {
+    "google": [
+      {
+        "family": "Cinzel",
+        "weights": ["400"]
+      }
+    ]
+  },
+  "themeColors": {
+    "text": {
+      "fontFamily": "Cinzel"
+    }
+  }
+}
+```
+
+**Important:** 
+- ⚠️ For Google Fonts, `fonts.google[].weights` **must be an array with exactly 1 item** for the font to load properly
+- If `weights` has more than 1 item, the font won't load
+- If `weights` is not an array (string/int), it won't work
+- For local fonts, just use the family name directly (e.g., "Lato-Bold", "Lato-Black") - no weight specification needed
 
 ### How ButtonFactory Applies Fonts
 
@@ -714,23 +737,13 @@ if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColor
     const themeText = scene.themeData.themeColors.text;
     
     if (themeText.fontFamily) {
-        // Map fontFamily + fontWeight correctly
-        const fontInfo = FontUtils.getFontFamilyWithWeight(
-            themeText.fontFamily,
-            themeText.fontWeight || 'bold',
-            scene.themeData
-        );
-        
-        // Get safe font with fallback (synchronous since fonts are already loaded)
-        const safeFont = FontUtils.getSafeFontFamilySync(fontInfo.fontFamily);
+        // Use fontFamily directly - no fontWeight mapping needed
+        // For local fonts: use specific family name (e.g., "Lato-Bold", "Lato-Black")
+        // For Google fonts: use base name (e.g., "Cinzel") - weight is determined by fonts.google[].weights array
+        const safeFont = FontUtils.getSafeFontFamilySync(themeText.fontFamily);
         
         // Apply to text style
         defaultTextStyle.fontFamily = safeFont;
-        
-        // Add fontWeight for Google Fonts (null for local font variants)
-        if (fontInfo.fontWeight !== null) {
-            defaultTextStyle.fontWeight = fontInfo.fontWeight;
-        }
     }
 }
 
@@ -740,17 +753,20 @@ textObj.setStyle(defaultTextStyle);
 
 **Key Points:**
 - Fonts are loaded in Preload scene before Level scene starts
-- ButtonFactory reads from `themeData.themeColors.text`
+- ButtonFactory reads `fontFamily` from `themeData.themeColors.text`
+- No `fontWeight` property needed - weight is handled differently:
+  - **Local fonts**: Weight is in the family name (e.g., "Lato-Bold")
+  - **Google fonts**: Weight is determined by `fonts.google[].weights` array (must have exactly 1 item)
 - Uses `getSafeFontFamilySync()` since fonts are already loaded
 - Falls back to "Lato-Bold" if theme data is missing
 
 ---
 
-## fontFamily and fontWeight Together
+## Font Family Selection
 
 ### The Key Concept
 
-The system uses `fontFamily` and `fontWeight` **together** to determine the actual font to use. This is handled by `FontUtils.getFontFamilyWithWeight()`.
+The system uses `fontFamily` directly from `themeColors.text.fontFamily`. No `fontWeight` property is needed or used.
 
 ### How It Works
 
@@ -761,15 +777,14 @@ The system uses `fontFamily` and `fontWeight` **together** to determine the actu
 {
   "fonts": {
     "local": [
-      { "family": "Lato", "css": "assets/fonts/lato/lato-font.css" },
-      { "family": "Lato-Bold", "css": "assets/fonts/lato/lato-font.css" },
-      { "family": "Lato-Black", "css": "assets/fonts/lato/lato-font.css" }
+      { "family": "Lato-Regular", "css": "assets/Fonts/Lato/lato-font.css" },
+      { "family": "Lato-Bold", "css": "assets/Fonts/Lato/lato-font.css" },
+      { "family": "Lato-Black", "css": "assets/Fonts/Lato/lato-font.css" }
     ]
   },
   "themeColors": {
     "text": {
-      "fontFamily": "Lato",
-      "fontWeight": "900"
+      "fontFamily": "Lato-Black"
     }
   }
 }
@@ -778,36 +793,28 @@ The system uses `fontFamily` and `fontWeight` **together** to determine the actu
 **Processing:**
 ```javascript
 // When applying button text:
-const fontInfo = FontUtils.getFontFamilyWithWeight('Lato', '900', theme);
-
-// getFontFamilyWithWeight() checks theme.fonts.local:
-// - Finds 'Lato-Black' in local fonts (maps weight 900 to 'Black')
-// - Returns: { fontFamily: 'Lato-Black', fontWeight: null }
-
-// Why fontWeight is null?
-// Because the weight is already in the font family name!
-// No need to specify fontWeight separately
+// Use fontFamily directly - no mapping needed
+const safeFont = FontUtils.getSafeFontFamilySync('Lato-Black');
+// Returns: 'Lato-Black' if available, 'Lato-Regular' if not
 ```
 
 **Result:**
-- `fontFamily` becomes `"Lato-Black"`
-- `fontWeight` is `null` (not used)
-- Text element uses `"Lato-Black"` font
+- `fontFamily` is `"Lato-Black"` (weight is already in the name)
+- Text element uses `"Lato-Black"` font directly
 
-#### Scenario 2: Google Font (Roboto)
+#### Scenario 2: Google Font (Cinzel)
 
 **Theme Configuration:**
 ```json
 {
   "fonts": {
     "google": [
-      { "family": "Roboto", "weights": ["400", "700", "900"] }
+      { "family": "Cinzel", "weights": ["400"] }
     ]
   },
   "themeColors": {
     "text": {
-      "fontFamily": "Roboto",
-      "fontWeight": "700"
+      "fontFamily": "Cinzel"
     }
   }
 }
@@ -816,106 +823,35 @@ const fontInfo = FontUtils.getFontFamilyWithWeight('Lato', '900', theme);
 **Processing:**
 ```javascript
 // When applying button text:
-const fontInfo = FontUtils.getFontFamilyWithWeight('Roboto', '700', theme);
-
-// getFontFamilyWithWeight() checks theme.fonts.google:
-// - Finds 'Roboto' in Google Fonts
-// - Returns: { fontFamily: 'Roboto', fontWeight: '700' }
-
-// Why fontWeight is included?
-// Because Google Fonts support variable weights via CSS
-// Phaser can apply the weight to the base font family
+// Use fontFamily directly - weight is determined by fonts.google[].weights array
+const safeFont = FontUtils.getSafeFontFamilySync('Cinzel');
+// Returns: 'Cinzel' if available, 'Lato-Regular' if not
 ```
 
 **Result:**
-- `fontFamily` stays `"Roboto"`
-- `fontWeight` is `"700"` (included in style)
-- Text element uses `"Roboto"` with weight 700
-
-#### Scenario 3: Mixed Usage
-
-**Theme Configuration:**
-```json
-{
-  "fonts": {
-    "google": [
-      { "family": "Anton", "weights": ["400"] }
-    ],
-    "local": [
-      { "family": "Lato", "css": "assets/fonts/lato/lato-font.css" },
-      { "family": "Lato-Bold", "css": "assets/fonts/lato/lato-font.css" }
-    ]
-  },
-  "titleText": {
-    "font": {
-      "family": "Anton",
-      "weight": "400"
-    }
-  },
-  "themeColors": {
-    "text": {
-      "fontFamily": "Lato",
-      "fontWeight": "bold"
-    }
-  }
-}
-```
-
-**Processing:**
-
-For Google Font (Cinzel):
-```javascript
-FontUtils.getFontFamilyWithWeight('Cinzel', '400', theme)
-// Returns: { fontFamily: 'Cinzel', fontWeight: '400' }
-```
-
-For button text (Local Font):
-```javascript
-FontUtils.getFontFamilyWithWeight('Lato', 'bold', theme)
-// Returns: { fontFamily: 'Lato-Bold', fontWeight: null }
-```
-
-### Weight Mapping for Local Fonts
-
-The system maps numeric weights to variant names:
-
-```javascript
-// Weight → Variant Name Mapping
-100 → 'Thin' or 'Hairline'
-200 → 'ExtraLight' or 'UltraLight'
-300 → 'Light'
-400 → 'Regular' or 'Normal'
-500 → 'Medium'
-600 → 'SemiBold' or 'DemiBold'
-700 → 'Bold'
-800 → 'ExtraBold' or 'UltraBold'
-900 → 'Black' or 'Heavy'
-```
-
-**Example:**
-- `fontFamily: "Lato"` + `fontWeight: "700"` → `"Lato-Bold"`
-- `fontFamily: "Lato"` + `fontWeight: "900"` → `"Lato-Black"`
-- `fontFamily: "Lato"` + `fontWeight: "400"` → `"Lato-Regular"`
+- `fontFamily` is `"Cinzel"`
+- Weight is determined by `fonts.google[].weights` array (must have exactly 1 item: `["400"]`)
+- Text element uses `"Cinzel"` font with weight 400
 
 ### Important Rules
 
-1. **For Local Fonts with Variants:**
-   - Use base name (`"Lato"`) in `fontFamily`
-   - Specify weight in `fontWeight`
-   - System maps to variant name (`"Lato-Bold"`)
+1. **For Local Fonts:**
+   - Use the specific variant name directly in `themeColors.text.fontFamily`
+   - Examples: `"Lato-Bold"`, `"Lato-Black"`, `"Lato-Regular"`
+   - No `fontWeight` property needed - the weight is already in the family name
+   - The variant must be registered in `fonts.local[]` array
 
 2. **For Google Fonts:**
-   - Use exact font name in `fontFamily`
-   - Specify weight in `fontWeight`
-   - System keeps both (fontFamily + fontWeight)
+   - Use the base font name in `themeColors.text.fontFamily`
+   - Example: `"Cinzel"`, `"Roboto"`, `"Anton"`
+   - ⚠️ **Critical**: The `fonts.google[].weights` array **must contain exactly 1 item** for the font to load
+   - The weight specified in `weights` array is the weight that will be used
+   - No `fontWeight` property needed in `themeColors.text`
 
-3. **Weight Must Be Loaded:**
-   - For Google Fonts: Weight must be in `fonts.google[].weights` array
-   - For Local Fonts: Variant must be in `fonts.local[]` array
-
-4. **Single Weight Limitation (Google Fonts):**
-   - ⚠️ When using a specific `fontWeight` in theme, the `weights` array should contain only that weight for Phaser compatibility
-   - Example: If `fontWeight: "900"`, use `weights: ["900"]` not `weights: ["400", "700", "900"]`
+3. **Weight Specification:**
+   - **Local fonts**: Weight is in the family name (e.g., "Lato-Bold" = bold weight)
+   - **Google fonts**: Weight is in `fonts.google[].weights` array (must be exactly 1 item)
+   - ❌ **Do not use** `themeColors.text.fontWeight` - it has no effect
 
 ---
 
@@ -975,7 +911,7 @@ The system maps numeric weights to variant names:
 1. **For Google Fonts:**
    - Verify weight is in `weights` array
    - Check if weight exists for that font on Google Fonts
-   - ⚠️ Use single weight in `weights` array if specifying `fontWeight` in theme
+   - ⚠️ The `weights` array must contain exactly 1 item for Google Fonts to load properly
 
 2. **For Local Fonts:**
    - Verify weight variant is registered in `fonts.local`
@@ -1020,14 +956,14 @@ The font system is a comprehensive, hybrid solution that:
 
 1. **Loads fonts on-demand** via `FontUtils` utility in Preload scene
 2. **Supports both Google and local fonts** seamlessly
-3. **Intelligently maps** `fontFamily` + `fontWeight` to correct font variants
+3. **Uses fontFamily directly** - no fontWeight mapping needed
 4. **Caches fonts** to prevent duplicate loading
 5. **Verifies fonts** before use with automatic fallbacks
 6. **Integrates with themes** through Preload scene and ButtonFactory
 
-The key to understanding the system is how `fontFamily` and `fontWeight` work together:
-- **Local fonts with variants**: `fontFamily: "Lato"` + `fontWeight: "900"` → `"Lato-Black"`
-- **Google Fonts**: `fontFamily: "Cinzel"` + `fontWeight: "400"` → `"Cinzel"` with weight 400
+The key to understanding the system:
+- **Local fonts**: Use the specific variant name directly (e.g., `fontFamily: "Lato-Black"`)
+- **Google Fonts**: Use the base name (e.g., `fontFamily: "Cinzel"`) - weight is determined by `fonts.google[].weights` array (must have exactly 1 item)
 
 **Theme Configuration Example:**
 ```json
@@ -1035,14 +971,28 @@ The key to understanding the system is how `fontFamily` and `fontWeight` work to
   "fonts": {
     "google": [{ "family": "Cinzel", "weights": ["400"] }],
     "local": [
-      { "family": "Lato", "css": "assets/Fonts/Lato/lato-font.css" },
+      { "family": "Lato-Regular", "css": "assets/Fonts/Lato/lato-font.css" },
+      { "family": "Lato-Bold", "css": "assets/Fonts/Lato/lato-font.css" },
       { "family": "Lato-Black", "css": "assets/Fonts/Lato/lato-font.css" }
     ]
   },
   "themeColors": {
     "text": {
-      "fontFamily": "Lato",
-      "fontWeight": "900"
+      "fontFamily": "Lato-Black"
+    }
+  }
+}
+```
+
+**Or for Google Fonts:**
+```json
+{
+  "fonts": {
+    "google": [{ "family": "Cinzel", "weights": ["400"] }]
+  },
+  "themeColors": {
+    "text": {
+      "fontFamily": "Cinzel"
     }
   }
 }

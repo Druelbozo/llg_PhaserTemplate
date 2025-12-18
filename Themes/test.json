@@ -3,14 +3,10 @@
     "google": [
       {
         "family": "Cinzel",
-        "weights": ["400"]
+        "weights": ["900"]
       }
     ],
     "local": [
-      {
-        "family": "Lato",
-        "css": "assets/Fonts/Lato/lato-font.css"
-      },
       {
         "family": "Lato-Regular",
         "css": "assets/Fonts/Lato/lato-font.css"
@@ -34,8 +30,7 @@
     "buttonColor": "#5700b9",
     "buttonContentColor": "#ffffff",
     "text": {
-      "fontFamily": "Cinzel",
-      "fontWeight": "400"
+      "fontFamily": "Cinzel"
     }
   }
 }
