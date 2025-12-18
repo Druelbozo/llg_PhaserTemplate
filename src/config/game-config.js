@@ -39,5 +39,8 @@ function getSelectedConfigName() {
 const selectedName = getSelectedConfigName();
 const gameConfig = AVAILABLE_CONFIGS[selectedName];
 
+// Export configName for use in index.html title generation
+export const configName = selectedName;
+
 export default gameConfig;
 
