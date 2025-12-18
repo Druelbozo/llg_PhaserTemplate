@@ -29,6 +29,11 @@
                 "url": "assets/Images/UI/Icons/icon_sound_on_128.png",
                 "key": "icon_sound_on_128",
                 "type": "image"
+            },
+            {
+                "url": "assets/Images/backgrounds/background-cloth-plain.png",
+                "key": "background",
+                "type": "image"
             }
         ]
     },

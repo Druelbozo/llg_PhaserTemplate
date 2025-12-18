@@ -79,6 +79,12 @@ export default class Level extends Phaser.Scene {
 
 		this.dino = dino;
 		this.welcome = welcome;
+		
+		// Store button reference if it exists from scene file
+		const soundButtonFromScene = this.children.list.find(child => child.label === 'soundButton' && child.type === 'Container');
+		if (soundButtonFromScene) {
+			this.soundButton = soundButtonFromScene;
+		}
 
 		this.events.emit("scene-awake");
 	}
@@ -87,6 +93,8 @@ export default class Level extends Phaser.Scene {
 	dino;
 	/** @type {Phaser.GameObjects.Text} */
 	welcome;
+	/** @type {Phaser.GameObjects.Container} */
+	soundButton;
 
 	/* START-USER-CODE */
 
@@ -100,7 +108,8 @@ export default class Level extends Phaser.Scene {
 		this.buttonManager = new ButtonManager(this);
 
 		// Load and scale background if available
-		if (this.textures.exists('background')) {
+		// Check if background already exists from scene file first
+		if (!this.background && this.textures.exists('background')) {
 			const centerX = this.scale.width / 2;
 			const centerY = this.scale.height / 2;
 			this.background = this.add.image(centerX, centerY, 'background');
@@ -108,6 +117,11 @@ export default class Level extends Phaser.Scene {
 			this.background.setDepth(-1000);
 			
 			// Initialize background scaling service for automatic resize scaling
+			this.backgroundScalingService = new BackgroundScalingService(this);
+			this.backgroundScalingService.startAutoScaling(this.background);
+		} else if (this.background) {
+			// Background exists from scene file, just set depth and initialize scaling
+			this.background.setDepth(-1000);
 			this.backgroundScalingService = new BackgroundScalingService(this);
 			this.backgroundScalingService.startAutoScaling(this.background);
 		}
@@ -120,47 +134,84 @@ export default class Level extends Phaser.Scene {
 			}
 		}
 
-		// Create test sound button using ButtonFactory
-		// Assets should be loaded before Level scene starts, so we can create immediately
-		// Verify textures exist for safety
-		const btnMainExists = this.textures.exists('Btn_Main');
-		const iconExists = this.textures.exists('icon_sound_on_128');
-		
-		if (!btnMainExists || !iconExists) {
-			console.error('[Level] Required textures not found!', {
-				Btn_Main: btnMainExists,
-				icon_sound_on_128: iconExists
-			});
+		// Find or create sound button
+		// Check if button already exists from scene file first (created by editorCreate)
+		let soundButton = null;
+		if (this.soundButton) {
+			// Button exists as class property from scene file
+			soundButton = this.soundButton;
 		} else {
-			// Center button horizontally, position at bottom with same inset as top
-			const insetY = 80; // Vertical inset
-			const buttonX = this.scale.width / 2;
-			const buttonY = this.scale.height - insetY; // Position from bottom with same inset
+			// Try to find by label in children list
+			soundButton = this.children.list.find(child => child.label === 'soundButton' && child.type === 'Container');
+		}
+		
+		let soundButtonResult = null;
+		
+		if (soundButton) {
+			// Button exists from scene file, construct result object
+			const soundBtn_Main = soundButton.list.find(child => child.label === 'soundBtn_Main' && child.type === 'NineSlice');
+			const soundIcon = soundButton.list.find(child => (child.label === 'soundIcon' || child.texture?.key === 'icon_sound_on_128') && child.type === 'Image');
 			
-			const soundButtonResult = ButtonFactory.createButton(this, {
-				label: 'soundButton',
-				buttonType: 'icon',
-				icon: 'icon_sound_on_128',
-				iconLabel: 'soundIcon',
-				startScale: 0.75,
-				position: { x: buttonX, y: buttonY },
-				aspectRatio: 1.0
-				//origin: { x: 0.5, y: 0.5 }  // Center-center
-				//iconScale: 0.8  // Scale the icon
-			});
-
-			if (soundButtonResult) {
-				const soundButton = soundButtonResult.container;
-				this.soundIcon = soundButtonResult.content;
-				
-				// Add button to scene
-				this.add.existing(soundButton);
-				
-				// Store button result for registration after theme is applied
-				this._pendingButtonRegistration = soundButtonResult;
-			} else {
-				console.error('[Level] ButtonFactory.createButton returned null/undefined');
+			if (soundIcon) {
+				this.soundIcon = soundIcon;
 			}
+			
+			// Apply startScale if needed (button from scene file)
+			if (soundButton.scaleX === 1 && soundButton.scaleY === 1) {
+				soundButton.setScale(0.75, 0.75);
+			}
+			
+			// Construct button result object for ButtonManager registration
+			soundButtonResult = {
+				container: soundButton,
+				nineslice: soundBtn_Main,
+				content: soundIcon,
+				label: 'soundButton'
+			};
+		} else {
+			// Button doesn't exist, create it using ButtonFactory
+			// Assets should be loaded before Level scene starts, so we can create immediately
+			// Verify textures exist for safety
+			const btnMainExists = this.textures.exists('Btn_Main');
+			const iconExists = this.textures.exists('icon_sound_on_128');
+			
+			if (!btnMainExists || !iconExists) {
+				console.error('[Level] Required textures not found!', {
+					Btn_Main: btnMainExists,
+					icon_sound_on_128: iconExists
+				});
+			} else {
+				// Center button horizontally, position at bottom with same inset as top
+				const insetY = 0; // Vertical inset
+				const buttonX = this.scale.width / 2;
+				const buttonY = this.scale.height - insetY; // Position from bottom with same inset
+				
+				soundButtonResult = ButtonFactory.createButton(this, {
+					label: 'soundButton',
+					buttonType: 'icon',
+					icon: 'icon_sound_on_128',
+					iconLabel: 'soundIcon',
+					startScale: 0.75,
+					position: { x: buttonX, y: buttonY },
+					aspectRatio: 3.0,
+					origin: { x: 0.5, y: 1.0 }  // Center-bottom
+					//iconScale: 0.8  // Scale the icon
+				});
+
+				if (soundButtonResult) {
+					this.soundIcon = soundButtonResult.content;
+					
+					// Add button to scene (already added by ButtonFactory, but ensure it's in scene)
+					this.add.existing(soundButtonResult.container);
+				} else {
+					console.error('[Level] ButtonFactory.createButton returned null/undefined');
+				}
+			}
+		}
+		
+		// Store button result for registration after theme is applied (if it exists)
+		if (soundButtonResult) {
+			this._pendingButtonRegistration = soundButtonResult;
 		}
 
 		// Emit onGameInitalized event for theme scriptNodes AFTER buttons are created

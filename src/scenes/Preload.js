@@ -285,6 +285,13 @@ export default class Preload extends Phaser.Scene {
 		}
 
 		const textureKey = 'background';
+		
+		// Check if background is already loaded from asset pack (for Phaser Editor compatibility)
+		// If it exists, we'll still queue it to allow theme to override, but log it
+		if (this.textures.exists(textureKey)) {
+			console.log(`[Preload] Background texture "${textureKey}" already exists from asset pack. Theme will override it.`);
+		}
+		
 		this._themeImageKeys.add(textureKey);
 		this._themeImagesTotal++;
 		console.log(`[Preload] 📦 Queued background image: "${textureKey}" (imageKey: "${backgroundConfig.imageKey}")`);

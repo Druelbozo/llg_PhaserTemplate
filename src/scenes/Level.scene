@@ -14,6 +14,82 @@
     "displayList": [
         {
             "type": "Image",
+            "id": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
+            "label": "background",
+            "scope": "CLASS",
+            "texture": {
+                "key": "background"
+            },
+            "x": 540,
+            "y": 960,
+            "originX": 0.5,
+            "originY": 0.5
+        },
+        {
+            "type": "Container",
+            "id": "b2c3d4e5-f6a7-4890-b123-456789abcdef",
+            "label": "soundButton",
+            "scope": "CLASS",
+            "hitArea.shape": "RECTANGLE",
+            "hitArea.x": -202.5,
+            "hitArea.y": -67.5,
+            "hitArea.width": 405,
+            "hitArea.height": 135,
+            "x": 540,
+            "y": 1863.75,
+            "list": [
+                {
+                    "type": "NineSlice",
+                    "id": "c3d4e5f6-a7b8-4901-c234-56789abcdef0",
+                    "label": "soundBtn_Main",
+                    "hitArea.shape": "RECTANGLE",
+                    "hitArea.width": 405,
+                    "hitArea.height": 135,
+                    "texture": {
+                        "key": "Btn_Main"
+                    },
+                    "leftWidth": 66,
+                    "rightWidth": 60,
+                    "topHeight": 45,
+                    "bottomHeight": 45,
+                    "width": 450,
+                    "height": 150,
+                    "list": [
+                        {
+                            "prefabId": "c0625a56-ee9d-4d1e-bd39-1293f2a0cadb",
+                            "id": "d4e5f6a7-b8c9-4012-d345-6789abcdef01",
+                            "label": "onEvent_soundButton",
+                            "unlock": [
+                                "eventName",
+                                "eventEmitter"
+                            ],
+                            "eventName": "onGameInitalized",
+                            "eventEmitter": "scene.events",
+                            "list": [
+                                {
+                                    "prefabId": "959d638e-478d-449d-859a-6dfc5cb9288e",
+                                    "id": "e5f6a7b8-c9d0-4123-e456-789abcdef012",
+                                    "label": "setThemeColor"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "Image",
+                    "id": "e828ad2f-f483-4f73-b280-1f5c7c9814f0",
+                    "texture": {
+                        "key": "icon_sound_on_128"
+                    },
+                    "scaleX": 0.8,
+                    "scaleY": 0.8,
+                    "label": "soundIcon",
+                    "scope": "CLASS"
+                }
+            ]
+        },
+        {
+            "type": "Image",
             "id": "7d5827fd-34f6-473f-90e0-b9424a51d5fa",
             "label": "dino",
             "scope": "CLASS",
@@ -24,7 +100,7 @@
                 "key": "dino"
             },
             "x": 540,
-            "y": 288,
+            "y": 960,
             "list": [
                 {
                     "prefabId": "5967fa3c-02aa-4048-9aeb-55243d2ffc72",
@@ -39,7 +115,7 @@
             "label": "welcome",
             "scope": "CLASS",
             "x": 540,
-            "y": 478,
+            "y": 1145,
             "originX": 0.5,
             "originY": 0.5,
             "text": "THIS IS REGULAR TEXT",
@@ -68,7 +144,7 @@
             "debug": false,
             "textType": "DOM",
             "x": 540,
-            "y": 535,
+            "y": 1205,
             "list": [
                 {
                     "prefabId": "5967fa3c-02aa-4048-9aeb-55243d2ffc72",
