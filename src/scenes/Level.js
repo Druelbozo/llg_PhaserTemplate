@@ -11,6 +11,8 @@ import StateManager from "../prefabs/game/StateManager.js";
 import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
 import ButtonManager from '../services/ui/ButtonManager.js';
 import ButtonHelper from '../utils/ui/ButtonHelper.js';
+import WidgetFactory from '../services/ui/WidgetFactory.js';
+import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -118,6 +120,10 @@ export default class Level extends Phaser.Scene {
 
 		this.editorCreate();
 
+		// Global constants for consistent sizing across all UI elements
+		const GLOBAL_CORNER_RADIUS = 0.3; // Used by all buttons, widgets, and text areas
+		const GLOBAL_HEIGHT_PERCENT = 0.1; // Used for button height and textArea height (10% of screen height)
+
 		// Initialize ButtonManager for button interactions
 		this.buttonManager = new ButtonManager(this);
 
@@ -191,8 +197,8 @@ export default class Level extends Phaser.Scene {
 			verticalPosition: 'bottom',
 			insetY: 20,
 			buttonSpacingPercent: 0.1,
-			heightPercent: 0.1,
-			cornerRadius: 0.3,
+			heightPercent: GLOBAL_HEIGHT_PERCENT,
+			cornerRadius: GLOBAL_CORNER_RADIUS,
 			origin: { x: 0.5, y: 1.0 },
 			iconScale: 0.8,
 			textScale: 0.5,
@@ -222,6 +228,66 @@ export default class Level extends Phaser.Scene {
 			// Use a short delay to ensure theme script nodes have executed
 			this.time.delayedCall(50, () => {
 				ButtonHelper.registerButtonsWithDefaults(this.buttonManager, buttonResults, onClickCallbacks);
+			});
+		}
+
+		// Create WidgetFactory instance
+		this.widgetFactory = new WidgetFactory(this, GLOBAL_CORNER_RADIUS);
+
+		// Create bet widget using WidgetFactory
+		const betWidget = this.widgetFactory.createWidget({
+			widgetType: 'bet',
+			textArea: {
+				titleText: 'Bet:',
+				valueText: '5.00',
+				titleFontSizePercent: 0.2,
+				valueFontSizePercent: 0.5,
+				verticalPositionPercent: 0.0
+			},
+			buttons: {
+				left: {
+					text: '-',
+					onClick: () => {
+						console.log('Minus clicked');
+					}
+				},
+				right: {
+					text: '+',
+					onClick: () => {
+						console.log('Plus clicked');
+					}
+				}
+			},
+			paddingPercent: 0.1,
+			cornerRadius: GLOBAL_CORNER_RADIUS,
+			heightPercent: GLOBAL_HEIGHT_PERCENT,
+			themeData: this.themeData
+		});
+
+		// Position widget (center bottom, above other buttons)
+		if (betWidget && betWidget.widget) {
+			betWidget.widget.x = this.scale.width / 2;
+			betWidget.widget.y = this.scale.height - 150; // Position above bottom buttons
+			betWidget.widget.setVisible(true);
+		}
+
+		// Register widget buttons with ButtonManager
+		if (betWidget && this.themeData) {
+			this.time.delayedCall(100, () => {
+				if (betWidget.leftButton) {
+					this.buttonManager.registerButton(betWidget.leftButton, {
+						onClick: () => {
+							console.log('Minus clicked');
+						}
+					});
+				}
+				if (betWidget.rightButton) {
+					this.buttonManager.registerButton(betWidget.rightButton, {
+						onClick: () => {
+							console.log('Plus clicked');
+						}
+					});
+				}
 			});
 		}
 
