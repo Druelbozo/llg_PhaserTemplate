@@ -11,7 +11,8 @@
  *     heightPercent: 0.1,
  *     titleFontSizePercent: 0.2,
  *     valueFontSizePercent: 0.5,
- *     verticalPositionPercent: 0.0,
+ *     titleFieldPercentY: 0.2,  // 20% from top (or use TextAreaFactory.TITLE_FIELD_PERCENT_Y)
+ *     valueFieldPercentY: 0.7,  // 70% from top (or use TextAreaFactory.VALUE_FIELD_PERCENT_Y)
  *     themeData: scene.themeData
  * });
  */
@@ -19,6 +20,9 @@
 import FontUtils from '../media/FontUtils.js';
 
 export default class TextAreaFactory {
+    // Vertical positioning constants (0 = top edge, 0.5 = center, 1 = bottom edge)
+    static TITLE_FIELD_PERCENT_Y = 0.2;  // Title field vertical position (20% from top)
+    static VALUE_FIELD_PERCENT_Y = 0.6;  // Value field vertical position (70% from top)
     /**
      * Create a text area with title and value fields
      * @param {Phaser.Scene} scene - Phaser scene instance
@@ -28,7 +32,8 @@ export default class TextAreaFactory {
      * @param {number} config.heightPercent - Height as percentage of screen height (e.g., 0.1 = 10%)
      * @param {number} [config.titleFontSizePercent=0.2] - Title font size as % of textArea height (default: 0.2 = 20%)
      * @param {number} [config.valueFontSizePercent=0.5] - Value font size as % of textArea height (default: 0.5 = 50%)
-     * @param {number} [config.verticalPositionPercent=0.0] - Vertical offset as % of textArea height (default: 0.0 = centered)
+     * @param {number} [config.titleFieldPercentY] - Title field Y position (0 = top, 0.5 = center, 1 = bottom). Default: TextAreaFactory.TITLE_FIELD_PERCENT_Y
+     * @param {number} [config.valueFieldPercentY] - Value field Y position (0 = top, 0.5 = center, 1 = bottom). Default: TextAreaFactory.VALUE_FIELD_PERCENT_Y
      * @param {Object} config.themeData - Theme data object for styling
      * @returns {Object} Object with {container, titleField, valueField, width, height}
      */
@@ -44,7 +49,8 @@ export default class TextAreaFactory {
             heightPercent,
             titleFontSizePercent = 0.2,
             valueFontSizePercent = 0.5,
-            verticalPositionPercent = 0.0,
+            titleFieldPercentY = TextAreaFactory.TITLE_FIELD_PERCENT_Y,
+            valueFieldPercentY = TextAreaFactory.VALUE_FIELD_PERCENT_Y,
             themeData
         } = config;
 
@@ -98,11 +104,11 @@ export default class TextAreaFactory {
         });
         valueField.setOrigin(0.5, 0.5);
 
-        // Calculate spacing between title and value
-        // Position title above center, value below center
-        const spacing = textAreaHeight * 0.15; // 15% of height between fields
-        titleField.y = -spacing / 2 + (textAreaHeight * verticalPositionPercent);
-        valueField.y = spacing / 2 + (textAreaHeight * verticalPositionPercent);
+        // Position fields independently based on percentage (0 = top, 0.5 = center, 1 = bottom)
+        // Formula: y = (percentY - 0.5) * textAreaHeight
+        // Maps: 0 -> -textAreaHeight/2 (top), 0.5 -> 0 (center), 1 -> textAreaHeight/2 (bottom)
+        titleField.y = (titleFieldPercentY - 0.5) * textAreaHeight;
+        valueField.y = (valueFieldPercentY - 0.5) * textAreaHeight;
 
         // Add text fields to container
         container.add(titleField);

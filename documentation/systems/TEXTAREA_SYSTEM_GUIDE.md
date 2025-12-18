@@ -52,10 +52,10 @@ Container (textArea container)
 ```
 
 **Field Positioning**:
-- `titleField`: Positioned above center (negative Y offset)
-- `valueField`: Positioned below center (positive Y offset)
-- Spacing: 15% of textArea height between fields
-- Vertical offset: Controlled by `verticalPositionPercent`
+- `titleField`: Positioned independently via `titleFieldPercentY` (0 = top, 0.5 = center, 1 = bottom)
+- `valueField`: Positioned independently via `valueFieldPercentY` (0 = top, 0.5 = center, 1 = bottom)
+- Default positions: `TITLE_FIELD_PERCENT_Y = 0.2` (20% from top), `VALUE_FIELD_PERCENT_Y = 0.6` (60% from top)
+- Each field can be positioned independently for precise control
 
 ## Component Details
 
@@ -70,8 +70,14 @@ Container (textArea container)
 - Theme-controlled `fontFamily` and `color` from `themeData.textAreas.title` and `themeData.textAreas.value`
 - Percentage-based font sizes relative to textArea height
 - Uses `FontUtils.getSafeFontFamilySync()` for font fallback
-- Text fields positioned vertically within container
+- Independent vertical positioning for title and value fields (configurable via static constants or per-instance)
 - Automatic padding calculation (10% of height on each side)
+
+**Static Constants** (configurable at the top of `TextAreaFactory.js`):
+- `TITLE_FIELD_PERCENT_Y` (default: `0.2`): Default vertical position for title field (0 = top, 0.5 = center, 1 = bottom)
+- `VALUE_FIELD_PERCENT_Y` (default: `0.6`): Default vertical position for value field (0 = top, 0.5 = center, 1 = bottom)
+
+These constants can be modified to change the default positioning for all textAreas, or overridden per-instance via config parameters.
 
 **Main Method**: `createTextArea(scene, config)`
 
@@ -147,7 +153,8 @@ const textArea = TextAreaFactory.createTextArea(this, {
     heightPercent: 0.1,              // 10% of screen height
     titleFontSizePercent: 0.2,       // 20% of textArea height
     valueFontSizePercent: 0.5,        // 50% of textArea height
-    verticalPositionPercent: 0.0,      // Centered vertically
+    titleFieldPercentY: 0.2,         // 20% from top (or use TextAreaFactory.TITLE_FIELD_PERCENT_Y)
+    valueFieldPercentY: 0.6,         // 60% from top (or use TextAreaFactory.VALUE_FIELD_PERCENT_Y)
     themeData: this.themeData
 });
 ```
@@ -191,10 +198,14 @@ textArea.titleField.text = 'Balance:';
   - Example: If textArea height is 192px, title font size = 192 * 0.2 = 38.4px
 - **`valueFontSizePercent`** (number): Value font size as % of textArea height. Default: `0.5` (50%)
   - Example: If textArea height is 192px, value font size = 192 * 0.5 = 96px
-- **`verticalPositionPercent`** (number): Vertical offset as % of textArea height. Default: `0.0` (centered)
-  - `0.0` = centered vertically
-  - `0.1` = 10% down from center
-  - `-0.1` = 10% up from center
+- **`titleFieldPercentY`** (number): Title field Y position (0 = top edge, 0.5 = center, 1 = bottom edge). Default: `TextAreaFactory.TITLE_FIELD_PERCENT_Y` (0.2)
+  - `0.0` = top edge of textArea
+  - `0.5` = center of textArea
+  - `1.0` = bottom edge of textArea
+- **`valueFieldPercentY`** (number): Value field Y position (0 = top edge, 0.5 = center, 1 = bottom edge). Default: `TextAreaFactory.VALUE_FIELD_PERCENT_Y` (0.6)
+  - `0.0` = top edge of textArea
+  - `0.5` = center of textArea
+  - `1.0` = bottom edge of textArea
 
 ## Width Calculation
 
@@ -242,26 +253,49 @@ valueFontSize = textAreaHeight * valueFontSizePercent
 
 ## Vertical Positioning
 
-Text fields are positioned vertically within the container:
+Text fields are positioned independently within the container using percentage-based positioning:
 
-### Default Positioning (verticalPositionPercent = 0.0)
+### Positioning Formula
 ```
-spacing = textAreaHeight * 0.15  // 15% of height between fields
-titleField.y = -spacing / 2      // Above center
-valueField.y = spacing / 2       // Below center
+y = (percentY - 0.5) * textAreaHeight
 ```
 
-### With Vertical Offset (verticalPositionPercent = 0.1)
-```
-spacing = textAreaHeight * 0.15
-offset = textAreaHeight * 0.1    // 10% down from center
-titleField.y = -spacing / 2 + offset
-valueField.y = spacing / 2 + offset
-```
+This formula maps:
+- `percentY = 0.0` → `y = -textAreaHeight/2` (top edge)
+- `percentY = 0.5` → `y = 0` (center)
+- `percentY = 1.0` → `y = +textAreaHeight/2` (bottom edge)
+
+### Default Positioning
+The default positions are defined as static constants in `TextAreaFactory`:
+- `TITLE_FIELD_PERCENT_Y = 0.2` (20% from top)
+- `VALUE_FIELD_PERCENT_Y = 0.6` (60% from top)
 
 **Example** (textArea height = 192px):
-- Default: titleField at -14.4px, valueField at +14.4px
-- With 0.1 offset: titleField at +4.8px, valueField at +33.6px
+- `titleFieldPercentY = 0.2`: titleField.y = (0.2 - 0.5) * 192 = **-57.6px** (above center)
+- `valueFieldPercentY = 0.6`: valueField.y = (0.6 - 0.5) * 192 = **+19.2px** (below center)
+
+### Customizing Default Positions
+
+You can change the default positions for all textAreas by modifying the static constants at the top of `TextAreaFactory.js`:
+
+```javascript
+// In TextAreaFactory.js
+static TITLE_FIELD_PERCENT_Y = 0.15;  // Move title higher (15% from top)
+static VALUE_FIELD_PERCENT_Y = 0.7;  // Move value lower (70% from top)
+```
+
+Or override per-instance:
+
+```javascript
+const textArea = TextAreaFactory.createTextArea(this, {
+    titleText: 'Bet:',
+    valueText: '5.00',
+    heightPercent: 0.1,
+    titleFieldPercentY: 0.1,  // Override: 10% from top
+    valueFieldPercentY: 0.8,  // Override: 80% from top
+    themeData: this.themeData
+});
+```
 
 ## Real-World Examples
 
@@ -279,7 +313,7 @@ create() {
         heightPercent: 0.08,  // 8% of screen height
         titleFontSizePercent: 0.2,
         valueFontSizePercent: 0.5,
-        verticalPositionPercent: 0.0,
+        // Uses default titleFieldPercentY and valueFieldPercentY from TextAreaFactory constants
         themeData: this.themeData
     });
 
@@ -304,7 +338,7 @@ const widget = this.widgetFactory.createWidget({
         valueText: '5.00',
         titleFontSizePercent: 0.2,
         valueFontSizePercent: 0.5,
-        verticalPositionPercent: 0.0
+        // Uses default titleFieldPercentY and valueFieldPercentY from TextAreaFactory constants
     },
     // ... other widget config
     themeData: this.themeData
@@ -393,24 +427,30 @@ const largeTextArea = TextAreaFactory.createTextArea(this, {
 
 ### Vertical Positioning Adjustments
 
-Adjust vertical position for different layouts:
+Adjust vertical position for different layouts by modifying the static constants or per-instance:
 
 ```javascript
-// Position textArea higher (10% up from center)
+// Option 1: Modify static constants in TextAreaFactory.js for all textAreas
+// TextAreaFactory.TITLE_FIELD_PERCENT_Y = 0.15;  // Move title higher
+// TextAreaFactory.VALUE_FIELD_PERCENT_Y = 0.7;   // Move value lower
+
+// Option 2: Override per-instance
 const textArea = TextAreaFactory.createTextArea(this, {
     titleText: 'Bet:',
     valueText: '5.00',
     heightPercent: 0.1,
-    verticalPositionPercent: -0.1,  // 10% up
+    titleFieldPercentY: 0.15,  // 15% from top (higher)
+    valueFieldPercentY: 0.7,     // 70% from top (lower)
     themeData: this.themeData
 });
 
-// Position textArea lower (10% down from center)
+// Position both fields closer together
 const textArea2 = TextAreaFactory.createTextArea(this, {
     titleText: 'Balance:',
     valueText: '$1,000',
     heightPercent: 0.1,
-    verticalPositionPercent: 0.1,  // 10% down
+    titleFieldPercentY: 0.4,  // 40% from top
+    valueFieldPercentY: 0.6,   // 60% from top
     themeData: this.themeData
 });
 ```
@@ -423,7 +463,7 @@ const textArea2 = TextAreaFactory.createTextArea(this, {
 4. **Dynamic updates**: Update text values by modifying `textArea.valueField.text` directly
 5. **Width calculation**: Let TextAreaFactory calculate width automatically based on content
 6. **Font fallback**: Trust `FontUtils.getSafeFontFamilySync()` to handle font loading
-7. **Vertical positioning**: Use `verticalPositionPercent` for fine-tuning, default `0.0` works for most cases
+7. **Vertical positioning**: Adjust `TITLE_FIELD_PERCENT_Y` and `VALUE_FIELD_PERCENT_Y` constants at the top of `TextAreaFactory.js` for global changes, or override per-instance with `titleFieldPercentY` and `valueFieldPercentY`
 8. **Container access**: Use `textArea.container` to position the entire textArea
 9. **Field access**: Use `textArea.titleField` and `textArea.valueField` for individual field updates
 10. **Standalone vs. Widget**: Use standalone textAreas for simple displays, use WidgetFactory for complete widgets with buttons
@@ -444,7 +484,8 @@ Creates a text area with title and value fields.
   - `heightPercent` (number, required): Height as percentage of screen height
   - `titleFontSizePercent` (number, optional): Title font size as % of textArea height. Default: `0.2`
   - `valueFontSizePercent` (number, optional): Value font size as % of textArea height. Default: `0.5`
-  - `verticalPositionPercent` (number, optional): Vertical offset as % of textArea height. Default: `0.0`
+  - `titleFieldPercentY` (number, optional): Title field Y position (0 = top, 0.5 = center, 1 = bottom). Default: `TextAreaFactory.TITLE_FIELD_PERCENT_Y` (0.2)
+  - `valueFieldPercentY` (number, optional): Value field Y position (0 = top, 0.5 = center, 1 = bottom). Default: `TextAreaFactory.VALUE_FIELD_PERCENT_Y` (0.6)
   - `themeData` (Object, required): Theme data object for styling
 
 **Returns:** `{container, titleField, valueField, width, height}`
@@ -466,13 +507,15 @@ Creates a text area with title and value fields.
 ### Title Field
 - **Type**: `Phaser.GameObjects.Text`
 - **Origin**: `(0.5, 0.5)` (centered)
-- **Position**: Relative to container center (negative Y offset)
+- **Position**: Calculated as `(titleFieldPercentY - 0.5) * textAreaHeight` relative to container center
+- **Default Position**: `TITLE_FIELD_PERCENT_Y = 0.2` (20% from top)
 - **Styling**: Controlled by `themeData.textAreas.title`
 
 ### Value Field
 - **Type**: `Phaser.GameObjects.Text`
 - **Origin**: `(0.5, 0.5)` (centered)
-- **Position**: Relative to container center (positive Y offset)
+- **Position**: Calculated as `(valueFieldPercentY - 0.5) * textAreaHeight` relative to container center
+- **Default Position**: `VALUE_FIELD_PERCENT_Y = 0.6` (60% from top)
 - **Styling**: Controlled by `themeData.textAreas.value`
 
 ## See Also
