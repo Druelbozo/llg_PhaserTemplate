@@ -53,6 +53,7 @@ export default class ButtonFactory {
      * @param {number} [config.iconScale=0.8] - Icon scale factor (relative to button size)
      * @param {string} [config.iconLabel] - Icon label for CLASS scope access
      * @param {string} [config.text] - Text content (for text buttons)
+     * @param {number} [config.textScale] - Text scale factor (relative to button height, e.g., 0.4 = 40% of button height)
      * @param {Object} [config.textStyle] - Text style options
      * @param {string} [config.secondaryText] - Optional secondary text
      * @param {Object} [config.secondaryTextStyle] - Secondary text style options
@@ -77,6 +78,7 @@ export default class ButtonFactory {
             iconScale = 0.8,
             iconLabel,
             text,
+            textScale,
             textStyle,
             secondaryText,
             secondaryTextStyle
@@ -308,12 +310,23 @@ export default class ButtonFactory {
                 }
             }
 
+            // Calculate fontSize based on textScale if provided, otherwise use default based on isLarge
+            let fontSize;
+            if (textScale !== undefined && typeof textScale === 'number' && textScale > 0) {
+                // textScale is a multiplier of button height (e.g., 0.4 = 40% of button height)
+                const calculatedFontSize = Math.round(baseHeight * textScale);
+                fontSize = `${calculatedFontSize}px`;
+            } else {
+                // Fallback to default sizes based on aspectRatio
+                fontSize = isLarge ? "60px" : "40px";
+            }
+
             // Default text style with theme font
             const defaultTextStyle = {
                 align: "center",
                 color: "#ffffffff",
                 fontFamily: themeFontFamily,
-                fontSize: isLarge ? "60px" : "40px",
+                fontSize: fontSize,
                 fontStyle: "bold",
                 stroke: "#000000ff",
                 ...textStyle
@@ -327,10 +340,19 @@ export default class ButtonFactory {
 
             // Add secondary text if provided
             if (secondaryText) {
+                // Calculate secondary fontSize (typically 60% of primary text size)
+                let secondaryFontSize;
+                if (textScale !== undefined && typeof textScale === 'number' && textScale > 0) {
+                    const calculatedSecondaryFontSize = Math.round(baseHeight * textScale * 0.6);
+                    secondaryFontSize = `${calculatedSecondaryFontSize}px`;
+                } else {
+                    secondaryFontSize = isLarge ? "36px" : "28px";
+                }
+
                 const defaultSecondaryStyle = {
                     color: "#ffffffff",
                     fontFamily: themeFontFamily,
-                    fontSize: isLarge ? "36px" : "28px",
+                    fontSize: secondaryFontSize,
                     stroke: "#000000ff",
                     ...secondaryTextStyle
                 };

@@ -110,6 +110,8 @@ export default class ButtonHelper {
      * @param {number} [layoutOptions.buttonSpacing=30] - Horizontal spacing between buttons
      * @param {number} [layoutOptions.startScale=1.0] - Default scale for all buttons
      * @param {Object} [layoutOptions.origin={x: 0.5, y: 0.5}] - Default origin for all buttons
+     * @param {number} [layoutOptions.iconScale=0.8] - Default icon scale for all icon buttons (relative to button size)
+     * @param {number} [layoutOptions.textScale] - Default text scale for all text buttons (relative to button height, e.g., 0.4 = 40% of button height)
      * @returns {Array<Object>} Array of button result objects
      */
     static createButtonLayout(scene, buttonConfigs, layoutOptions = {}) {
@@ -124,7 +126,9 @@ export default class ButtonHelper {
             insetY = 0,
             buttonSpacing = 30,
             startScale = 1.0,
-            origin = { x: 0.5, y: 0.5 }
+            origin = { x: 0.5, y: 0.5 },
+            iconScale = 0.8,
+            textScale
         } = layoutOptions;
 
         const buttonResults = [];
@@ -147,6 +151,10 @@ export default class ButtonHelper {
             const aspectRatio = buttonConfig.aspectRatio || 1.0;
             const buttonStartScale = buttonConfig.startScale !== undefined ? buttonConfig.startScale : startScale;
             const buttonOrigin = buttonConfig.origin || origin;
+            // Use iconScale from button config if provided, otherwise use layout default
+            const buttonIconScale = buttonConfig.iconScale !== undefined ? buttonConfig.iconScale : iconScale;
+            // Use textScale from button config if provided, otherwise use layout default
+            const buttonTextScale = buttonConfig.textScale !== undefined ? buttonConfig.textScale : textScale;
 
             // Calculate button width (accounting for aspectRatio and startScale)
             const buttonWidth = baseHeight * aspectRatio * buttonStartScale;
@@ -184,6 +192,16 @@ export default class ButtonHelper {
                 position: { x: buttonX, y: buttonY },
                 origin: buttonOrigin
             };
+
+            // Add iconScale for icon buttons (only if not already specified in buttonConfig)
+            if (buttonConfig.buttonType === 'icon' && buttonConfig.iconScale === undefined) {
+                fullConfig.iconScale = buttonIconScale;
+            }
+
+            // Add textScale for text buttons (only if not already specified in buttonConfig)
+            if (buttonConfig.buttonType === 'text' && buttonConfig.textScale === undefined && buttonTextScale !== undefined) {
+                fullConfig.textScale = buttonTextScale;
+            }
 
             // Find or create button
             const buttonResult = ButtonHelper.findOrCreateButton(scene, label, fullConfig, buttonStartScale);
