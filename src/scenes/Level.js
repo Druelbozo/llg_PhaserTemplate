@@ -10,6 +10,7 @@ import StateManager from "../prefabs/game/StateManager.js";
 /* START-USER-IMPORTS */
 import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
 import ButtonFactory from '../utils/ui/ButtonFactory.js';
+import ButtonManager from '../services/UI/ButtonManager.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -85,6 +86,9 @@ export default class Level extends Phaser.Scene {
 
 		this.editorCreate();
 
+		// Initialize ButtonManager for button interactions
+		this.buttonManager = new ButtonManager(this);
+
 		// Load and scale background if available
 		if (this.textures.exists('background')) {
 			const centerX = this.scale.width / 2;
@@ -137,10 +141,8 @@ export default class Level extends Phaser.Scene {
 				// Add button to scene
 				this.add.existing(soundButton);
 				
-				// Add click handler
-				soundBtn_Main.on('pointerdown', () => {
-					console.log('Sound button clicked!');
-				});
+				// Store button result for registration after theme is applied
+				this._pendingButtonRegistration = soundButtonResult;
 			} else {
 				console.error('[Level] ButtonFactory.createButton returned null/undefined');
 			}
@@ -150,6 +152,23 @@ export default class Level extends Phaser.Scene {
 		// This ensures the scriptNodes have set up their event listeners first
 		if (this.themeData) {
 			this.events.emit("onGameInitalized");
+			
+			// Register button with ButtonManager AFTER theme colors are applied
+			// Use a short delay to ensure theme script nodes have executed
+			this.time.delayedCall(50, () => {
+				if (this._pendingButtonRegistration) {
+					this.buttonManager.registerButton(this._pendingButtonRegistration, {
+						onClick: () => {
+							console.log('Sound button clicked!');
+						},
+						hoverBrightness: 0.2,
+						pressDarkness: 0.2,
+						hoverScale: 1.05,
+						clickScale: 0.95
+					});
+					this._pendingButtonRegistration = null;
+				}
+			});
 		}
 
 		this.dino.on("pointerdown", () => {
