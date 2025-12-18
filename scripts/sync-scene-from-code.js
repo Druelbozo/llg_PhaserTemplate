@@ -260,16 +260,39 @@ function parseSimpleObject(objStr) {
 
 /**
  * Extract button configurations from Level.js
+ * Returns buttons in order of creation, with calculated relative positions
  */
 function extractButtonConfigs(code) {
     const buttons = [];
+    
+    // Extract constants used for button positioning
+    // Find the first occurrence of insetY (all buttons use the same value)
+    const insetYMatch = code.match(/const\s+insetY\s*=\s*(\d+)/);
+    const insetY = insetYMatch ? parseInt(insetYMatch[1]) : 20;
+    const buttonSpacingMatch = code.match(/const\s+buttonSpacing\s*=\s*(\d+)/);
+    const buttonSpacing = buttonSpacingMatch ? parseInt(buttonSpacingMatch[1]) : 30;
+    
+    // Reference dimensions
+    const refWidth = 1080;
+    const refHeight = 1920;
+    // All buttons use the same Y position (before origin offset)
+    const buttonY = refHeight - insetY; // 1920 - 20 = 1900
     
     // Find all ButtonFactory.createButton calls
     // Pattern: ButtonFactory.createButton(this, { ... })
     const buttonFactoryRegex = /ButtonFactory\.createButton\s*\(\s*this\s*,\s*\{/g;
     let match;
+    const matches = [];
     
+    // Collect all matches first to preserve order
     while ((match = buttonFactoryRegex.exec(code)) !== null) {
+        matches.push(match);
+    }
+    
+    // Process buttons in order to calculate relative positions
+    let currentX = refWidth / 2; // Start with center (for soundButton)
+    
+    for (const match of matches) {
         const startIndex = match.index + match[0].length - 1; // Start at opening brace
         const objResult = extractObjectFromCode(code, startIndex);
         
@@ -277,102 +300,12 @@ function extractButtonConfigs(code) {
             try {
                 const config = parseObjectLiteral(objResult.code);
                 
-                // Handle position if it's an object with expressions like { x: buttonX, y: buttonY }
-                if (config.position) {
-                    // Look for position calculation before the createButton call
-                    const beforeCall = code.substring(Math.max(0, match.index - 300), match.index);
-                    
-                    // Always try to evaluate position expressions, even if they look like numbers
-                    // The parsed config might have "buttonX" as a string
-                    const buttonXMatch = beforeCall.match(/const\s+buttonX\s*=\s*([^;]+);/);
-                    const buttonYMatch = beforeCall.match(/const\s+buttonY\s*=\s*([^;]+);/);
-                    
-                    let x = null;
-                    let y = null;
-                    
-                    // Evaluate X position
-                    if (buttonXMatch) {
-                        const xExpr = buttonXMatch[1].trim();
-                        // Handle this.scale.width / 2 -> 540 (reference center)
-                        if (xExpr.includes('scale.width') && xExpr.includes('/ 2')) {
-                            x = 540; // Reference center
-                        } else if (xExpr.includes('scale.width') && xExpr.includes('/')) {
-                            // Handle division by other numbers
-                            const divMatch = xExpr.match(/scale\.width\s*\/\s*(\d+)/);
-                            if (divMatch) {
-                                x = 1080 / parseInt(divMatch[1]); // Reference width / divisor
-                            }
-                        } else if (/^\d+$/.test(xExpr)) {
-                            x = parseInt(xExpr);
-                        }
-                    }
-                    
-                    // If X wasn't evaluated from buttonX, try from config.position.x
-                    if (x === null && config.position.x) {
-                        if (typeof config.position.x === 'number') {
-                            x = config.position.x;
-                        } else if (/^\d+$/.test(String(config.position.x))) {
-                            x = parseInt(config.position.x);
-                        }
-                    }
-                    
-                    // Default X if still null
-                    if (x === null) {
-                        x = 540; // Default to center
-                    }
-                    
-                    // Evaluate Y position
-                        if (buttonYMatch) {
-                            const yExpr = buttonYMatch[1].trim();
-                            // Handle this.scale.height - insetY
-                            if (yExpr.includes('scale.height') && yExpr.includes('-')) {
-                                // Look for insetY variable definition before the buttonY line
-                                const insetMatch = beforeCall.match(/const\s+insetY\s*=\s*(\d+)/);
-                                const inset = insetMatch ? parseInt(insetMatch[1]) : 80;
-                                y = 1920 - inset; // Reference height - inset
-                            } else if (yExpr.includes('scale.height') && yExpr.includes('+')) {
-                                // Handle addition
-                                const addMatch = yExpr.match(/scale\.height\s*\+\s*(\d+)/);
-                                if (addMatch) {
-                                    y = 1920 + parseInt(addMatch[1]);
-                                }
-                            } else if (yExpr === 'this.scale.height' || yExpr.trim() === 'scale.height') {
-                                // Just scale.height without operation
-                                y = 1920;
-                            } else if (/^\d+$/.test(yExpr)) {
-                                y = parseInt(yExpr);
-                            } else {
-                                console.warn(`[DEBUG] Could not evaluate buttonY expression: ${yExpr}`);
-                            }
-                        }
-                    
-                    // If Y wasn't evaluated from buttonY, try from config.position.y
-                    if (y === null && config.position.y) {
-                        if (typeof config.position.y === 'number') {
-                            y = config.position.y;
-                        } else if (/^\d+$/.test(String(config.position.y))) {
-                            y = parseInt(config.position.y);
-                        }
-                    }
-                    
-                    // Default Y if still null
-                    if (y === null) {
-                        y = 1840; // Default position (1920 - 80)
-                    }
-                    
-                    config.position = { x, y };
-                }
-                
-                // Extract and process origin property
-                // ButtonFactory applies origin offset to position, so we need to account for it
+                // Extract and process origin property first
                 if (config.origin) {
-                    // Origin is already parsed as an object from parseObjectLiteral
-                    // Default to center if not provided
                     const originX = config.origin.x !== undefined ? parseFloat(config.origin.x) : 0.5;
                     const originY = config.origin.y !== undefined ? parseFloat(config.origin.y) : 0.5;
                     config.origin = { x: originX, y: originY };
                 } else {
-                    // Default origin is center
                     config.origin = { x: 0.5, y: 0.5 };
                 }
                 
@@ -382,6 +315,32 @@ function extractButtonConfigs(code) {
                 } else {
                     config.startScale = parseFloat(config.startScale);
                 }
+                
+                // Calculate button dimensions
+                const baseHeight = 150;
+                const baseWidth = baseHeight * (config.aspectRatio || 1.0);
+                const buttonWidth = baseWidth * config.startScale;
+                
+                // Calculate X position based on button order and relative positioning
+                let buttonX;
+                if (buttons.length === 0) {
+                    // First button (soundButton): centered horizontally
+                    buttonX = refWidth / 2; // 540
+                } else {
+                    // Subsequent buttons: positioned to the right of previous button
+                    const prevButton = buttons[buttons.length - 1];
+                    const prevBaseWidth = baseHeight * (prevButton.aspectRatio || 1.0);
+                    const prevButtonWidth = prevBaseWidth * prevButton.startScale;
+                    // Position: previous button center + half its width + spacing + half this button's width
+                    buttonX = currentX + (prevButtonWidth / 2) + buttonSpacing + (buttonWidth / 2);
+                }
+                
+                // All buttons use the same Y position (bottom with inset)
+                // Use the extracted insetY value (all buttons share the same vertical position)
+                
+                // Set position (will be adjusted by origin offset in generateButtonSceneDefinition)
+                config.position = { x: buttonX, y: buttonY };
+                currentX = buttonX; // Update for next button
                 
                 if (config.label) {
                     buttons.push(config);

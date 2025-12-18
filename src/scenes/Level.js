@@ -80,10 +80,20 @@ export default class Level extends Phaser.Scene {
 		this.dino = dino;
 		this.welcome = welcome;
 		
-		// Store button reference if it exists from scene file
+		// Store button references if they exist from scene file
 		const soundButtonFromScene = this.children.list.find(child => child.label === 'soundButton' && child.type === 'Container');
 		if (soundButtonFromScene) {
 			this.soundButton = soundButtonFromScene;
+		}
+		
+		const infoButtonFromScene = this.children.list.find(child => child.label === 'infoButton' && child.type === 'Container');
+		if (infoButtonFromScene) {
+			this.infoButton = infoButtonFromScene;
+		}
+		
+		const dealButtonFromScene = this.children.list.find(child => child.label === 'dealButton' && child.type === 'Container');
+		if (dealButtonFromScene) {
+			this.dealButton = dealButtonFromScene;
 		}
 
 		this.events.emit("scene-awake");
@@ -95,6 +105,10 @@ export default class Level extends Phaser.Scene {
 	welcome;
 	/** @type {Phaser.GameObjects.Container} */
 	soundButton;
+	/** @type {Phaser.GameObjects.Container} */
+	infoButton;
+	/** @type {Phaser.GameObjects.Container} */
+	dealButton;
 
 	/* START-USER-CODE */
 
@@ -182,7 +196,7 @@ export default class Level extends Phaser.Scene {
 				});
 			} else {
 				// Center button horizontally, position at bottom with same inset as top
-				const insetY = 0; // Vertical inset
+				const insetY = 20; // Vertical inset
 				const buttonX = this.scale.width / 2;
 				const buttonY = this.scale.height - insetY; // Position from bottom with same inset
 				
@@ -193,7 +207,7 @@ export default class Level extends Phaser.Scene {
 					iconLabel: 'soundIcon',
 					startScale: 0.75,
 					position: { x: buttonX, y: buttonY },
-					aspectRatio: 3.0,
+					aspectRatio: 1.0,
 					origin: { x: 0.5, y: 1.0 }  // Center-bottom
 					//iconScale: 0.8  // Scale the icon
 				});
@@ -209,9 +223,177 @@ export default class Level extends Phaser.Scene {
 			}
 		}
 		
-		// Store button result for registration after theme is applied (if it exists)
+		// Find or create info button
+		// Check if button already exists from scene file first
+		let infoButton = null;
+		if (this.infoButton) {
+			infoButton = this.infoButton;
+		} else {
+			infoButton = this.children.list.find(child => child.label === 'infoButton' && child.type === 'Container');
+		}
+		
+		let infoButtonResult = null;
+		
+		if (infoButton) {
+			// Button exists from scene file, construct result object
+			const infoBtn_Main = infoButton.list.find(child => child.label === 'infoBtn_Main' && child.type === 'NineSlice');
+			const infoIcon = infoButton.list.find(child => (child.label === 'infoIcon' || child.texture?.key === 'icon_info_128') && child.type === 'Image');
+			
+			if (infoIcon) {
+				this.infoIcon = infoIcon;
+			}
+			
+			// Apply startScale if needed
+			if (infoButton.scaleX === 1 && infoButton.scaleY === 1) {
+				infoButton.setScale(0.75, 0.75);
+			}
+			
+			// Construct button result object
+			infoButtonResult = {
+				container: infoButton,
+				nineslice: infoBtn_Main,
+				content: infoIcon,
+				label: 'infoButton'
+			};
+		} else {
+			// Button doesn't exist, create it using ButtonFactory
+			const btnMainExists = this.textures.exists('Btn_Main');
+			const iconExists = this.textures.exists('icon_info_128');
+			
+			if (!btnMainExists || !iconExists) {
+				console.error('[Level] Required textures for infoButton not found!', {
+					Btn_Main: btnMainExists,
+					icon_info_128: iconExists
+				});
+			} else {
+				// Position infoButton to the right of soundButton
+				const insetY = 20; // Same vertical inset as soundButton
+				const buttonY = this.scale.height - insetY;
+				
+				// Calculate button width (aspectRatio 1.0, startScale 0.75)
+				const buttonWidth = 150 * 0.75; // 112.5
+				const buttonSpacing = 30; // Space between buttons
+				
+				// If soundButton exists, position relative to it; otherwise center
+				let infoButtonX;
+				if (soundButtonResult && soundButtonResult.container) {
+					// Position to the right of soundButton
+					infoButtonX = soundButtonResult.container.x + (buttonWidth / 2) + buttonSpacing + (buttonWidth / 2);
+				} else {
+					// Fallback: position relative to center
+					infoButtonX = (this.scale.width / 2) + buttonWidth + buttonSpacing;
+				}
+				
+				infoButtonResult = ButtonFactory.createButton(this, {
+					label: 'infoButton',
+					buttonType: 'icon',
+					icon: 'icon_info_128',
+					iconLabel: 'infoIcon',
+					startScale: 0.75,
+					position: { x: infoButtonX, y: buttonY },
+					aspectRatio: 1.0,
+					origin: { x: 0.5, y: 1.0 }  // Center-bottom
+				});
+
+				if (infoButtonResult) {
+					this.infoIcon = infoButtonResult.content;
+					this.add.existing(infoButtonResult.container);
+				} else {
+					console.error('[Level] ButtonFactory.createButton returned null/undefined for infoButton');
+				}
+			}
+		}
+		
+		// Store button results for registration after theme is applied
 		if (soundButtonResult) {
 			this._pendingButtonRegistration = soundButtonResult;
+		}
+		
+		if (infoButtonResult) {
+			this._pendingInfoButtonRegistration = infoButtonResult;
+		}
+		
+		// Find or create deal button
+		// Check if button already exists from scene file first
+		let dealButton = null;
+		if (this.dealButton) {
+			dealButton = this.dealButton;
+		} else {
+			dealButton = this.children.list.find(child => child.label === 'dealButton' && child.type === 'Container');
+		}
+		
+		let dealButtonResult = null;
+		
+		if (dealButton) {
+			// Button exists from scene file, construct result object
+			const dealBtn_Main = dealButton.list.find(child => child.label === 'dealBtn_Main' && child.type === 'NineSlice');
+			const dealText = dealButton.list.find(child => child.type === 'Text');
+			
+			// Apply startScale if needed
+			if (dealButton.scaleX === 1 && dealButton.scaleY === 1) {
+				dealButton.setScale(0.75, 0.75);
+			}
+			
+			// Construct button result object
+			dealButtonResult = {
+				container: dealButton,
+				nineslice: dealBtn_Main,
+				content: dealText,
+				label: 'dealButton'
+			};
+		} else {
+			// Button doesn't exist, create it using ButtonFactory
+			const btnMainExists = this.textures.exists('Btn_Main');
+			
+			if (!btnMainExists) {
+				console.error('[Level] Required texture for dealButton not found!', {
+					Btn_Main: btnMainExists
+				});
+			} else {
+				// Position dealButton to the right of infoButton
+				const insetY = 20; // Same vertical inset as other buttons
+				const buttonY = this.scale.height - insetY;
+				
+				// Calculate button width (aspectRatio 2.0, startScale 0.75)
+				// Base width = 150 * 2.0 = 300, scaled = 300 * 0.75 = 225
+				const dealButtonWidth = 150 * 2.0 * 0.75; // 225
+				const buttonSpacing = 30; // Space between buttons
+				
+				// If infoButton exists, position relative to it; otherwise use soundButton or center
+				let dealButtonX;
+				if (infoButtonResult && infoButtonResult.container) {
+					// Position to the right of infoButton
+					const infoButtonWidth = 150 * 1.0 * 0.75; // 112.5 (aspectRatio 1.0)
+					dealButtonX = infoButtonResult.container.x + (infoButtonWidth / 2) + buttonSpacing + (dealButtonWidth / 2);
+				} else if (soundButtonResult && soundButtonResult.container) {
+					// Fallback: position relative to soundButton
+					const soundButtonWidth = 150 * 1.0 * 0.75; // 112.5
+					dealButtonX = soundButtonResult.container.x + (soundButtonWidth / 2) + buttonSpacing + (dealButtonWidth / 2);
+				} else {
+					// Fallback: position relative to center
+					dealButtonX = (this.scale.width / 2) + dealButtonWidth / 2 + buttonSpacing;
+				}
+				
+				dealButtonResult = ButtonFactory.createButton(this, {
+					label: 'dealButton',
+					buttonType: 'text',
+					text: 'Deal',
+					startScale: 0.75,
+					position: { x: dealButtonX, y: buttonY },
+					aspectRatio: 2.0,
+					origin: { x: 0.5, y: 1.0 }  // Center-bottom
+				});
+
+				if (dealButtonResult) {
+					this.add.existing(dealButtonResult.container);
+				} else {
+					console.error('[Level] ButtonFactory.createButton returned null/undefined for dealButton');
+				}
+			}
+		}
+		
+		if (dealButtonResult) {
+			this._pendingDealButtonRegistration = dealButtonResult;
 		}
 
 		// Emit onGameInitalized event for theme scriptNodes AFTER buttons are created
@@ -219,7 +401,7 @@ export default class Level extends Phaser.Scene {
 		if (this.themeData) {
 			this.events.emit("onGameInitalized");
 			
-			// Register button with ButtonManager AFTER theme colors are applied
+			// Register buttons with ButtonManager AFTER theme colors are applied
 			// Use a short delay to ensure theme script nodes have executed
 			this.time.delayedCall(50, () => {
 				if (this._pendingButtonRegistration) {
@@ -233,6 +415,32 @@ export default class Level extends Phaser.Scene {
 						clickScale: 0.95
 					});
 					this._pendingButtonRegistration = null;
+				}
+				
+				if (this._pendingInfoButtonRegistration) {
+					this.buttonManager.registerButton(this._pendingInfoButtonRegistration, {
+						onClick: () => {
+							console.log('Info button clicked!');
+						},
+						hoverBrightness: 0.2,
+						pressDarkness: 0.2,
+						hoverScale: 1.05,
+						clickScale: 0.95
+					});
+					this._pendingInfoButtonRegistration = null;
+				}
+				
+				if (this._pendingDealButtonRegistration) {
+					this.buttonManager.registerButton(this._pendingDealButtonRegistration, {
+						onClick: () => {
+							console.log('Deal button clicked!');
+						},
+						hoverBrightness: 0.2,
+						pressDarkness: 0.2,
+						hoverScale: 1.05,
+						clickScale: 0.95
+					});
+					this._pendingDealButtonRegistration = null;
 				}
 			});
 		}

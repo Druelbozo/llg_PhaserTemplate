@@ -27,32 +27,161 @@
         },
         {
             "type": "Container",
+            "id": "b3026a07-4b79-4da6-8f65-7d08146219e3",
+            "label": "dealButton",
+            "scope": "CLASS",
+            "hitArea.shape": "RECTANGLE",
+            "hitArea.x": -135,
+            "hitArea.y": -67.5,
+            "hitArea.width": 270,
+            "hitArea.height": 135,
+            "x": 881.25,
+            "y": 1843.75,
+            "list": [
+                {
+                    "type": "NineSlice",
+                    "id": "2e477532-d915-4315-ba00-8662047995f2",
+                    "label": "dealBtn_Main",
+                    "hitArea.shape": "RECTANGLE",
+                    "hitArea.width": 270,
+                    "hitArea.height": 135,
+                    "texture": {
+                        "key": "Btn_Main"
+                    },
+                    "leftWidth": 53,
+                    "rightWidth": 51,
+                    "topHeight": 40,
+                    "bottomHeight": 40,
+                    "width": 300,
+                    "height": 150,
+                    "list": [
+                        {
+                            "prefabId": "c0625a56-ee9d-4d1e-bd39-1293f2a0cadb",
+                            "id": "7a22c29b-ee85-4f9c-8b35-01c7d8939c93",
+                            "label": "onEvent_dealButton",
+                            "unlock": [
+                                "eventName",
+                                "eventEmitter"
+                            ],
+                            "eventName": "onGameInitalized",
+                            "eventEmitter": "scene.events",
+                            "list": [
+                                {
+                                    "prefabId": "959d638e-478d-449d-859a-6dfc5cb9288e",
+                                    "id": "1d78a5a2-973f-4408-9d6b-7b28c6a85793",
+                                    "label": "setThemeColor"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "Text",
+                    "id": "0e4fee5b-862d-4638-96b7-864a1a157d27",
+                    "label": "dealButtonText",
+                    "originX": 0.5,
+                    "originY": 0.5,
+                    "text": "Deal",
+                    "align": "center",
+                    "color": "#ffffffff",
+                    "fontFamily": "Lato-Bold",
+                    "fontSize": "60px",
+                    "fontStyle": "bold",
+                    "stroke": "#000000ff"
+                }
+            ]
+        },
+        {
+            "type": "Container",
+            "id": "866064e6-8aa4-465f-b9a1-61a1f505fe7f",
+            "label": "infoButton",
+            "scope": "CLASS",
+            "hitArea.shape": "RECTANGLE",
+            "hitArea.x": -67.5,
+            "hitArea.y": -67.5,
+            "hitArea.width": 135,
+            "hitArea.height": 135,
+            "x": 682.5,
+            "y": 1843.75,
+            "list": [
+                {
+                    "type": "NineSlice",
+                    "id": "e63f1d49-e683-400d-b252-29b36577424a",
+                    "label": "infoBtn_Main",
+                    "hitArea.shape": "RECTANGLE",
+                    "hitArea.width": 135,
+                    "hitArea.height": 135,
+                    "texture": {
+                        "key": "Btn_Main"
+                    },
+                    "leftWidth": 40,
+                    "rightWidth": 42,
+                    "topHeight": 35,
+                    "bottomHeight": 35,
+                    "width": 150,
+                    "height": 150,
+                    "list": [
+                        {
+                            "prefabId": "c0625a56-ee9d-4d1e-bd39-1293f2a0cadb",
+                            "id": "c3eddcec-9c76-4925-b064-4e65c67d6a28",
+                            "label": "onEvent_infoButton",
+                            "unlock": [
+                                "eventName",
+                                "eventEmitter"
+                            ],
+                            "eventName": "onGameInitalized",
+                            "eventEmitter": "scene.events",
+                            "list": [
+                                {
+                                    "prefabId": "959d638e-478d-449d-859a-6dfc5cb9288e",
+                                    "id": "bce315a6-985d-4746-84a2-0cf4f001c4e6",
+                                    "label": "setThemeColor"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "Image",
+                    "id": "3b351c35-8f61-4083-9557-ef52695ba500",
+                    "texture": {
+                        "key": "icon_info_128"
+                    },
+                    "scaleX": 0.8,
+                    "scaleY": 0.8,
+                    "label": "infoIcon",
+                    "scope": "CLASS"
+                }
+            ]
+        },
+        {
+            "type": "Container",
             "id": "b2c3d4e5-f6a7-4890-b123-456789abcdef",
             "label": "soundButton",
             "scope": "CLASS",
             "hitArea.shape": "RECTANGLE",
-            "hitArea.x": -202.5,
+            "hitArea.x": -67.5,
             "hitArea.y": -67.5,
-            "hitArea.width": 405,
+            "hitArea.width": 135,
             "hitArea.height": 135,
             "x": 540,
-            "y": 1863.75,
+            "y": 1843.75,
             "list": [
                 {
                     "type": "NineSlice",
                     "id": "c3d4e5f6-a7b8-4901-c234-56789abcdef0",
                     "label": "soundBtn_Main",
                     "hitArea.shape": "RECTANGLE",
-                    "hitArea.width": 405,
+                    "hitArea.width": 135,
                     "hitArea.height": 135,
                     "texture": {
                         "key": "Btn_Main"
                     },
-                    "leftWidth": 66,
-                    "rightWidth": 60,
-                    "topHeight": 45,
-                    "bottomHeight": 45,
-                    "width": 450,
+                    "leftWidth": 40,
+                    "rightWidth": 42,
+                    "topHeight": 35,
+                    "bottomHeight": 35,
+                    "width": 150,
                     "height": 150,
                     "list": [
                         {
@@ -77,7 +206,7 @@
                 },
                 {
                     "type": "Image",
-                    "id": "e828ad2f-f483-4f73-b280-1f5c7c9814f0",
+                    "id": "71caf63a-7b3e-4b18-bdae-cefe84998486",
                     "texture": {
                         "key": "icon_sound_on_128"
                     },
