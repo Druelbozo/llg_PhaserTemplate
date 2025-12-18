@@ -1,0 +1,49 @@
+/* Lato Font Family - Using Separate Font-Family Names for Each Weight */
+
+/* Thin (100) */
+@font-face {
+  font-family: 'Lato-Thin';
+  src: url('Lato-Thin.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Light (300) */
+@font-face {
+  font-family: 'Lato-Light';
+  src: url('Lato-Light.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Regular (400) - Default Lato */
+@font-face {
+  font-family: 'Lato';
+  src: url('Lato-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Lato-Regular';
+  src: url('Lato-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Bold (700) */
+@font-face {
+  font-family: 'Lato-Bold';
+  src: url('Lato-Bold.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Black (900) - Heaviest weight for thicker appearance */
+@font-face {
+  font-family: 'Lato-Black';
+  src: url('Lato-Black.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+

@@ -29,6 +29,7 @@
 import OnAwake from '../../scriptNodes/basics/OnAwake.js';
 import OnEvent from '../../scriptNodes/basics/OnEvent.js';
 import setThemeColor from '../../scriptNodes/theme/setThemeColor.js';
+import FontUtils from '../media/FontUtils.js';
 
 export default class ButtonFactory {
     // Prefab IDs for script nodes (used in scene file definitions)
@@ -294,16 +295,39 @@ export default class ButtonFactory {
                 scene[iconLabel] = iconImage;
             }
         } else if (buttonType === 'text') {
-            // Default text style
+            // Get font from theme if available
+            let themeFontFamily = "Lato-Bold";
+            let themeFontWeight = null;
+            
+            if (scene.themeData && scene.themeData.themeColors && scene.themeData.themeColors.text) {
+                const themeText = scene.themeData.themeColors.text;
+                if (themeText.fontFamily) {
+                    // Use FontUtils to map fontFamily + fontWeight correctly
+                    const fontInfo = FontUtils.getFontFamilyWithWeight(
+                        themeText.fontFamily,
+                        themeText.fontWeight || 'bold',
+                        scene.themeData
+                    );
+                    themeFontFamily = FontUtils.getSafeFontFamilySync(fontInfo.fontFamily);
+                    themeFontWeight = fontInfo.fontWeight;
+                }
+            }
+
+            // Default text style with theme font
             const defaultTextStyle = {
                 align: "center",
                 color: "#ffffffff",
-                fontFamily: "Lato-Bold",
+                fontFamily: themeFontFamily,
                 fontSize: isLarge ? "60px" : "40px",
                 fontStyle: "bold",
                 stroke: "#000000ff",
                 ...textStyle
             };
+
+            // Add fontWeight if provided by theme (for Google Fonts)
+            if (themeFontWeight !== null) {
+                defaultTextStyle.fontWeight = themeFontWeight;
+            }
 
             const textObj = scene.add.text(0, 0, text, {});
             textObj.setOrigin(0.5, 0.5);
@@ -315,11 +339,17 @@ export default class ButtonFactory {
             if (secondaryText) {
                 const defaultSecondaryStyle = {
                     color: "#ffffffff",
-                    fontFamily: "Lato-Bold",
+                    fontFamily: themeFontFamily,
                     fontSize: isLarge ? "36px" : "28px",
                     stroke: "#000000ff",
                     ...secondaryTextStyle
                 };
+
+                // Add fontWeight if provided by theme (for Google Fonts)
+                if (themeFontWeight !== null) {
+                    defaultSecondaryStyle.fontWeight = themeFontWeight;
+                }
+
                 const secondaryTextObj = scene.add.text(0, isLarge ? 30 : 20, secondaryText, {});
                 secondaryTextObj.setOrigin(0.5, 0.5);
                 secondaryTextObj.setStyle(defaultSecondaryStyle);

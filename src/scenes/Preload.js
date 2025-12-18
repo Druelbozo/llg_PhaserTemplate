@@ -6,6 +6,7 @@
 /* START-USER-IMPORTS */
 import gameConfig from '../config/game-config.js';
 import WebFontFile from '../utils/ui/WebFontFile.js';
+import FontUtils from '../utils/media/FontUtils.js';
 /* END-USER-IMPORTS */
 
 export default class Preload extends Phaser.Scene {
@@ -209,6 +210,10 @@ export default class Preload extends Phaser.Scene {
 				this.checkType(themeData);
 				this._themeImagesQueued = true;
 
+				// Load theme fonts (Google and local) using FontUtils
+				await this.loadThemeFonts(themeData);
+
+				// Legacy fontLoader support (backward compatibility)
 				if (themeData.fontLoader)
 				{
 					this.load.addFile(new WebFontFile(this.load, themeData.fontLoader.fonts));
@@ -377,7 +382,87 @@ export default class Preload extends Phaser.Scene {
 		this.load.audio(value.key, audioPath);
 	}
 
-	create() {
+	/**
+	 * Load theme fonts (Google and local) using FontUtils
+	 * @param {Object} themeData - Theme data object with fonts.google and fonts.local arrays
+	 */
+	async loadThemeFonts(themeData) {
+		if (!themeData || !themeData.fonts) {
+			console.log('[Preload] No fonts section in theme data');
+			return;
+		}
+
+		const promises = [];
+
+		// Load Google Fonts using FontUtils
+		if (themeData.fonts.google && themeData.fonts.google.length > 0) {
+			console.log('[Preload] 📝 Loading Google Fonts:', themeData.fonts.google);
+			promises.push(FontUtils.loadFonts(themeData.fonts.google));
+		}
+
+		// Load local fonts via WebFont.js
+		if (themeData.fonts.local && themeData.fonts.local.length > 0) {
+			console.log('[Preload] 📁 Loading local fonts:', themeData.fonts.local);
+			promises.push(this.loadLocalFonts(themeData.fonts.local));
+		}
+
+		if (promises.length === 0) {
+			console.log('[Preload] ℹ️ No fonts to load for this theme');
+			return;
+		}
+
+		await Promise.all(promises);
+
+		// Wait for fonts to be processed by browser
+		const waitForFontProcessing = () => {
+			if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+				return document.fonts.ready;
+			}
+			// Delay to give fonts time to process
+			return new Promise(resolve => setTimeout(resolve, 300));
+		};
+		await waitForFontProcessing();
+
+		console.log('[Preload] ✅ Theme font loading completed');
+	}
+
+	/**
+	 * Load local fonts via WebFont.js
+	 * @param {Array} localFonts - Array of local font objects with family and css properties
+	 */
+	async loadLocalFonts(localFonts) {
+		return new Promise((resolve) => {
+			// Check if WebFont is available
+			if (typeof WebFont === 'undefined') {
+				console.warn('[Preload] ❌ WebFont not available, skipping local font loading');
+				resolve();
+				return;
+			}
+
+			const families = localFonts.map(font => font.family);
+			const urls = localFonts.map(font => font.css);
+
+			WebFont.load({
+				custom: {
+					families: families,
+					urls: urls
+				},
+				active: () => {
+					console.log(`[Preload] ✅ Loaded local fonts: ${families.join(', ')}`);
+					// Small delay to ensure @font-face rules are fully processed by browser
+					setTimeout(() => {
+						resolve();
+					}, 50);
+				},
+				inactive: () => {
+					console.warn(`[Preload] ❌ Failed to load local fonts: ${families.join(', ')}`);
+					resolve(); // Don't fail theme loading for font issues
+				}
+			});
+		});
+	}
+
+	async create() {
 		// Verify common assets are loaded before starting Level scene
 		const btnMainExists = this.textures.exists('Btn_Main');
 		const iconExists = this.textures.exists('icon_sound_on_128');
@@ -389,6 +474,16 @@ export default class Preload extends Phaser.Scene {
 			dino: dinoExists,
 			totalTextures: this.textures.list.size
 		});
+
+		// Ensure fonts are ready before starting Level scene
+		if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+			await document.fonts.ready;
+			console.log('[Preload] ✅ Fonts ready, starting Level scene');
+		} else {
+			// Fallback delay if document.fonts is not available
+			await new Promise(resolve => setTimeout(resolve, 100));
+			console.log('[Preload] ✅ Starting Level scene (font check unavailable)');
+		}
 
 		// Pass theme data to Level scene before starting
 		const levelScene = this.scene.get("Level");

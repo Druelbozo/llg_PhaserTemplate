@@ -1,4 +1,30 @@
 {
+  "fonts": {
+    "google": [
+      {
+        "family": "Cinzel",
+        "weights": ["400"]
+      }
+    ],
+    "local": [
+      {
+        "family": "Lato",
+        "css": "assets/Fonts/Lato/lato-font.css"
+      },
+      {
+        "family": "Lato-Regular",
+        "css": "assets/Fonts/Lato/lato-font.css"
+      },
+      {
+        "family": "Lato-Bold",
+        "css": "assets/Fonts/Lato/lato-font.css"
+      },
+      {
+        "family": "Lato-Black",
+        "css": "assets/Fonts/Lato/lato-font.css"
+      }
+    ]
+  },
   "images": {
     "background": {
       "imageKey": "background-cloth-plain"
@@ -6,6 +32,10 @@
   },
   "themeColors": {
     "buttonColor": "#5700b9",
-    "buttonContentColor": "#ffffff"
+    "buttonContentColor": "#ffffff",
+    "text": {
+      "fontFamily": "Cinzel",
+      "fontWeight": "400"
+    }
   }
 }
