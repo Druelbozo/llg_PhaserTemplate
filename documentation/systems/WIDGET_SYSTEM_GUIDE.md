@@ -87,12 +87,15 @@ Container (widget container)
 
 **Key Features**:
 - Auto-sizing width based on content
-- Fill layer styled by `themeData.widgets.fill`
-- Stroke layer styled by `themeData.widgets.stroke`
-- TextArea created via TextAreaFactory
-- Buttons created via ButtonFactory (styled by `themeData.buttons`)
+- Fill layer styled by `themeData.widgets.fill` (accessed from `scene.themeData` automatically)
+- Stroke layer styled by `themeData.widgets.stroke` (accessed from `scene.themeData` automatically)
+- TextArea created via TextAreaFactory (accesses `scene.themeData` automatically)
+- Buttons created via ButtonFactory (accesses `scene.themeData` automatically)
 - All layers use the same `cornerRadius` for consistency
-- Padding controlled by `paddingPercent` (percentage of widget height)
+- Padding controlled by `paddingPercent` (defaults to `WidgetFactory.DEFAULT_PADDING_PERCENT` = 0.1 = 10%)
+
+**Static Constants** (configurable defaults):
+- `DEFAULT_PADDING_PERCENT` = `0.1` - Default padding as 10% of widget height
 
 **Main Method**: `createWidget(config)`
 
@@ -204,10 +207,10 @@ Theme styling is applied during widget creation:
 
 1. **TextArea creation**: Theme colors and fonts applied immediately (TextAreaFactory accesses `scene.themeData` automatically)
 2. **Button creation**: Theme colors applied via ButtonFactory (programmatic buttons tint directly, accesses `scene.themeData` automatically)
-3. **Fill layer creation**: Theme color and alpha applied to Graphics fillStyle() (WidgetFactory uses `themeData` parameter)
-4. **Stroke layer creation**: Theme color, alpha, and width applied to Graphics lineStyle() (WidgetFactory uses `themeData` parameter)
+3. **Fill layer creation**: Theme color and alpha applied to Graphics fillStyle() (WidgetFactory accesses `scene.themeData` automatically)
+4. **Stroke layer creation**: Theme color, alpha, and width applied to Graphics lineStyle() (WidgetFactory accesses `scene.themeData` automatically)
 
-**Important**: All theme styling happens during creation - no script nodes or events needed. WidgetFactory requires `themeData` parameter for fill/stroke layers, while TextAreaFactory and ButtonFactory access it from `scene.themeData` automatically.
+**Important**: All theme styling happens during creation - no script nodes or events needed. All factories (WidgetFactory, TextAreaFactory, and ButtonFactory) access `themeData` from `scene.themeData` automatically.
 
 ## Complete Workflow
 
@@ -234,7 +237,6 @@ Use `WidgetFactory.createWidget()` to create a complete widget:
 
 ```javascript
 const betWidget = this.widgetFactory.createWidget({
-    widgetType: 'bet',
     textArea: {
         titleText: 'Bet:',
         valueText: '5.00',
@@ -256,10 +258,10 @@ const betWidget = this.widgetFactory.createWidget({
                 this.increaseBet();
             }
         }
-    },
-    paddingPercent: 0.1,        // 10% of widget height
+    }
+    // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
     // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
-    themeData: this.themeData
+    // WidgetFactory accesses themeData from scene automatically (consistent with ButtonFactory and TextAreaFactory)
 });
 ```
 
@@ -314,10 +316,8 @@ if (betWidget && this.themeData) {
 
 #### Required Parameters
 - **`textArea`** (Object): TextArea configuration (see TextAreaFactory)
-- **`themeData`** (Object): Theme data object for styling
 
 #### Optional Parameters
-- **`widgetType`** (string): Widget identifier (e.g., 'bet', 'balance'). Default: `'widget'`
 - **`heightPercent`** (number): Widget height as percentage of screen height. Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
   - Example: `0.1` = 10% of screen height
 - **`cornerRadius`** (number): Corner radius for all layers. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3 = 30% of height)
@@ -326,7 +326,10 @@ if (betWidget && this.themeData) {
 - **`buttons`** (Object): Button configuration
   - **`left`** (Object): Left button config `{text, onClick}`
   - **`right`** (Object): Right button config `{text, onClick}`
-- **`paddingPercent`** (number): Padding as percentage of widget height. Default: `0.1` (10%)
+- **`paddingPercent`** (number): Padding as percentage of widget height. Default: `WidgetFactory.DEFAULT_PADDING_PERCENT` (0.1 = 10%)
+  - Example: `0.1` = 10% of widget height
+
+**Note**: `themeData` is accessed from `scene.themeData` automatically (consistent with ButtonFactory and TextAreaFactory), so it doesn't need to be passed as a parameter.
 
 #### TextArea Configuration (within `textArea` object)
 - **`titleText`** (string): Title text (e.g., 'Bet:')
@@ -390,9 +393,10 @@ create() {
     this.widgetFactory = new WidgetFactory(this);
 
     // Create bet widget
+    // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
     // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+    // WidgetFactory accesses themeData from scene automatically
     const betWidget = this.widgetFactory.createWidget({
-        widgetType: 'bet',
         textArea: {
             titleText: 'Bet:',
             valueText: '5.00',
@@ -414,9 +418,7 @@ create() {
                     this.increaseBet();
                 }
             }
-        },
-        paddingPercent: 0.1,
-        themeData: this.themeData
+        }
     });
 
     // Position widget (center bottom, above other buttons)
@@ -492,17 +494,16 @@ Create widgets with only textArea (no buttons):
 
 ```javascript
 const balanceWidget = this.widgetFactory.createWidget({
-    widgetType: 'balance',
     textArea: {
         titleText: 'Balance:',
         valueText: '$1,000.00',
         titleFontSizePercent: 0.2,
         valueFontSizePercent: 0.5
-    },
+    }
     // No buttons config - widget will only have textArea
-    paddingPercent: 0.1,
+    // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
     // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
-    themeData: this.themeData
+    // WidgetFactory accesses themeData from scene automatically
 });
 ```
 
@@ -512,7 +513,6 @@ Create widgets with only left or right button:
 
 ```javascript
 const widget = this.widgetFactory.createWidget({
-    widgetType: 'custom',
     textArea: {
         titleText: 'Value:',
         valueText: '100'
@@ -522,10 +522,10 @@ const widget = this.widgetFactory.createWidget({
             text: '+',
             onClick: () => this.increment()
         }
-    },
-    paddingPercent: 0.1,
+    }
+    // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
     // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
-    themeData: this.themeData
+    // WidgetFactory accesses themeData from scene automatically
 });
 ```
 
@@ -533,14 +533,15 @@ const widget = this.widgetFactory.createWidget({
 
 1. **Use shared defaults**: UI factories use shared defaults from `ui-defaults.js` for consistency across all UI elements
 2. **Consistent sizing**: Use the same `heightPercent` for widgets and their buttons
-3. **Theme integration**: WidgetFactory requires `themeData` for fill/stroke styling. TextAreaFactory (used within widgets) accesses `themeData` from `scene.themeData` automatically (consistent with ButtonFactory)
-4. **Register buttons**: Always register widget buttons with ButtonManager for interaction management
-5. **Position after creation**: Set widget position and visibility after creation
-6. **Use paddingPercent**: Control spacing via `paddingPercent` rather than hardcoded pixel values
-7. **Dynamic text**: Update textArea values by modifying `textArea.valueField.text` directly
-8. **Layer order**: WidgetFactory handles layer ordering automatically - don't manually reorder
-9. **Auto-sizing**: Let WidgetFactory calculate width automatically based on content
-10. **Font sizing**: Use percentage-based font sizes for responsive text that scales with widget height
+3. **Theme integration**: All factories (WidgetFactory, TextAreaFactory, ButtonFactory) access `themeData` from `scene.themeData` automatically - no need to pass it as a parameter
+4. **Default padding**: Use `WidgetFactory.DEFAULT_PADDING_PERCENT` (0.1 = 10%) as the default padding - only override if you need different spacing
+5. **Register buttons**: Always register widget buttons with ButtonManager for interaction management
+6. **Position after creation**: Set widget position and visibility after creation
+7. **Use paddingPercent**: Control spacing via `paddingPercent` rather than hardcoded pixel values (defaults to `WidgetFactory.DEFAULT_PADDING_PERCENT`)
+8. **Dynamic text**: Update textArea values by modifying `textArea.valueField.text` directly
+9. **Layer order**: WidgetFactory handles layer ordering automatically - don't manually reorder
+10. **Auto-sizing**: Let WidgetFactory calculate width automatically based on content
+11. **Font sizing**: Use percentage-based font sizes for responsive text that scales with widget height
 
 ## API Reference
 

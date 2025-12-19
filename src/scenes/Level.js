@@ -227,7 +227,6 @@ export default class Level extends Phaser.Scene {
 		// Create bet widget using WidgetFactory
 		// Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
 		const betWidget = this.widgetFactory.createWidget({
-			widgetType: 'bet',
 			textArea: {
 				titleText: 'Bet:',
 				valueText: '5.00'
@@ -241,9 +240,7 @@ export default class Level extends Phaser.Scene {
 					text: '+',
 					onClick: onClickCallbacks.betWidgetRightButton
 				}
-			},
-			paddingPercent: 0.1,
-			themeData: this.themeData
+			}
 		});
 
 		// Make widget visible

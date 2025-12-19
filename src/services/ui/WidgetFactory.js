@@ -5,7 +5,6 @@
  * 
  * @example
  * const widget = WidgetFactory.createWidget(scene, {
- *     widgetType: 'bet',
  *     textArea: {
  *         titleText: 'Bet:',
  *         valueText: '5.00',
@@ -28,6 +27,9 @@ import ButtonFactory from '../../utils/ui/ButtonFactory.js';
 import { DEFAULT_HEIGHT_PERCENT, DEFAULT_CORNER_RADIUS } from '../../utils/ui/ui-defaults.js';
 
 export default class WidgetFactory {
+    // Default configuration constants (can be overridden in createWidget config)
+    static DEFAULT_PADDING_PERCENT = 0.1;  // Default padding as 10% of widget height
+
     constructor(scene, cornerRadius = DEFAULT_CORNER_RADIUS) {
         this.scene = scene;
         this.cornerRadius = cornerRadius;
@@ -36,7 +38,6 @@ export default class WidgetFactory {
     /**
      * Create a widget with fill layer, textArea, buttons, and stroke layer
      * @param {Object} config - Widget configuration
-     * @param {string} config.widgetType - Widget identifier (e.g., 'bet', 'balance')
      * @param {Object} config.textArea - TextArea configuration
      * @param {string} config.textArea.titleText - Title text
      * @param {string} config.textArea.valueText - Value text
@@ -45,10 +46,9 @@ export default class WidgetFactory {
      * @param {Object} [config.buttons] - Button configuration
      * @param {Object} [config.buttons.left] - Left button config {text, onClick}
      * @param {Object} [config.buttons.right] - Right button config {text, onClick}
-     * @param {number} [config.paddingPercent=0.1] - Padding as % of widget height (default: 0.1 = 10%)
+     * @param {number} [config.paddingPercent] - Padding as % of widget height (defaults to WidgetFactory.DEFAULT_PADDING_PERCENT = 0.1 = 10%)
      * @param {number} [config.cornerRadius] - Corner radius for all layers (defaults to DEFAULT_CORNER_RADIUS = 0.3)
      * @param {number} [config.heightPercent] - Height as % of screen height (defaults to DEFAULT_HEIGHT_PERCENT = 0.1)
-     * @param {Object} config.themeData - Theme data object for styling
      * @returns {Object} Object with {widget, bgFill, bgStroke, textArea, leftButton, rightButton, width, height}
      */
     createWidget(config) {
@@ -58,14 +58,15 @@ export default class WidgetFactory {
         }
 
         const {
-            widgetType,
             textArea: textAreaConfig,
             buttons: buttonsConfig,
-            paddingPercent = 0.1,
+            paddingPercent = WidgetFactory.DEFAULT_PADDING_PERCENT,
             cornerRadius = this.cornerRadius || DEFAULT_CORNER_RADIUS,
-            heightPercent = DEFAULT_HEIGHT_PERCENT,
-            themeData
+            heightPercent = DEFAULT_HEIGHT_PERCENT
         } = config;
+
+        // Access themeData from scene (consistent with ButtonFactory and TextAreaFactory)
+        const themeData = this.scene.themeData;
 
         if (!textAreaConfig) {
             console.error('[WidgetFactory] textArea configuration is required');
@@ -78,7 +79,7 @@ export default class WidgetFactory {
         // Create widget container
         // Note: Containers don't have setOrigin, but we'll draw graphics centered
         const widget = this.scene.add.container(0, 0);
-        widget.label = widgetType ? `${widgetType}Widget` : 'widget';
+        widget.label = 'widget';
         widget.setVisible(false); // Hide until positioned
 
         // Create textArea first (needed for width calculation)
@@ -103,15 +104,15 @@ export default class WidgetFactory {
             // Create left button
             if (buttonsConfig.left) {
                 const leftButtonResult = ButtonFactory.createButton(this.scene, {
-                    label: `${widgetType}_leftButton`,
+                    label: 'widget_leftButton',
                     buttonType: 'text',
                     text: buttonsConfig.left.text,
                     aspectRatio: 1.0, // Square buttons
                     heightPercent: heightPercent,
                     cornerRadius: cornerRadius,
                     position: { x: 0, y: 0 },
-                    origin: { x: 0.5, y: 0.5 },
-                    themeData: themeData
+                    origin: { x: 0.5, y: 0.5 }
+                    // ButtonFactory accesses themeData from scene automatically
                 });
 
                 if (leftButtonResult && leftButtonResult.container) {
@@ -127,15 +128,15 @@ export default class WidgetFactory {
             // Create right button
             if (buttonsConfig.right) {
                 const rightButtonResult = ButtonFactory.createButton(this.scene, {
-                    label: `${widgetType}_rightButton`,
+                    label: 'widget_rightButton',
                     buttonType: 'text',
                     text: buttonsConfig.right.text,
                     aspectRatio: 1.0, // Square buttons
                     heightPercent: heightPercent,
                     cornerRadius: cornerRadius,
                     position: { x: 0, y: 0 },
-                    origin: { x: 0.5, y: 0.5 },
-                    themeData: themeData
+                    origin: { x: 0.5, y: 0.5 }
+                    // ButtonFactory accesses themeData from scene automatically
                 });
 
                 if (rightButtonResult && rightButtonResult.container) {
