@@ -157,7 +157,7 @@ export default class Level extends Phaser.Scene {
 			}
 		}
 
-		// Define onClick callbacks
+		// Define onClick callbacks for all buttons (main buttons + widget buttons)
 		const onClickCallbacks = {
 			soundButton: () => {
 				console.log('Sound button clicked!');
@@ -167,6 +167,12 @@ export default class Level extends Phaser.Scene {
 			},
 			dealButton: () => {
 				console.log('Deal button clicked!');
+			},
+			betWidgetLeftButton: () => {
+				console.log('Minus clicked');
+			},
+			betWidgetRightButton: () => {
+				console.log('Plus clicked');
 			}
 		};
 
@@ -229,15 +235,11 @@ export default class Level extends Phaser.Scene {
 			buttons: {
 				left: {
 					text: '-',
-					onClick: () => {
-						console.log('Minus clicked');
-					}
+					onClick: onClickCallbacks.betWidgetLeftButton
 				},
 				right: {
 					text: '+',
-					onClick: () => {
-						console.log('Plus clicked');
-					}
+					onClick: onClickCallbacks.betWidgetRightButton
 				}
 			},
 			paddingPercent: 0.1,
@@ -293,16 +295,12 @@ export default class Level extends Phaser.Scene {
 			this.time.delayedCall(100, () => {
 				if (betWidget.leftButton) {
 					this.buttonManager.registerButton(betWidget.leftButton, {
-						onClick: () => {
-							console.log('Minus clicked');
-						}
+						onClick: onClickCallbacks.betWidgetLeftButton
 					});
 				}
 				if (betWidget.rightButton) {
 					this.buttonManager.registerButton(betWidget.rightButton, {
-						onClick: () => {
-							console.log('Plus clicked');
-						}
+						onClick: onClickCallbacks.betWidgetRightButton
 					});
 				}
 			});
