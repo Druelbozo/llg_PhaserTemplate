@@ -1,5 +1,5 @@
 /**
- * Widget Factory Service
+ * Widget Factory
  * Creates widgets with fill layers, text areas, buttons, and stroke layers
  * Styled by the theme system with auto-sizing width
  * 
@@ -17,26 +17,21 @@
  *     },
  *     paddingPercent: 0.1,
  *     cornerRadius: 0.3,
- *     heightPercent: 0.1,
- *     themeData: scene.themeData
+ *     heightPercent: 0.1
  * });
  */
 
-import TextAreaFactory from '../../utils/ui/TextAreaFactory.js';
-import ButtonFactory from '../../utils/ui/ButtonFactory.js';
-import { GameConfig } from '../../utils/game/GameConfig.js';
+import TextAreaFactory from './TextAreaFactory.js';
+import ButtonFactory from './ButtonFactory.js';
+import { GameConfig } from '../game/GameConfig.js';
 
 export default class WidgetFactory {
     // Default configuration constants (can be overridden in createWidget config)
     static DEFAULT_PADDING_PERCENT = 0.1;  // Default padding as 10% of widget height
 
-    constructor(scene, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS) {
-        this.scene = scene;
-        this.cornerRadius = cornerRadius;
-    }
-
     /**
      * Create a widget with fill layer, textArea, buttons, and stroke layer
+     * @param {Phaser.Scene} scene - Phaser scene instance
      * @param {Object} config - Widget configuration
      * @param {Object} config.textArea - TextArea configuration
      * @param {string} config.textArea.titleText - Title text
@@ -47,12 +42,12 @@ export default class WidgetFactory {
      * @param {Object} [config.buttons.left] - Left button config {text, onClick}
      * @param {Object} [config.buttons.right] - Right button config {text, onClick}
      * @param {number} [config.paddingPercent] - Padding as % of widget height (defaults to WidgetFactory.DEFAULT_PADDING_PERCENT = 0.1 = 10%)
-     * @param {number} [config.cornerRadius] - Corner radius for all layers (defaults to DEFAULT_CORNER_RADIUS = 0.3)
-     * @param {number} [config.heightPercent] - Height as % of screen height (defaults to DEFAULT_HEIGHT_PERCENT = 0.1)
+     * @param {number} [config.cornerRadius] - Corner radius for all layers (defaults to GameConfig.ui.DEFAULT_CORNER_RADIUS = 0.3)
+     * @param {number} [config.heightPercent] - Height as % of screen height (defaults to GameConfig.ui.DEFAULT_HEIGHT_PERCENT = 0.1)
      * @returns {Object} Object with {widget, bgFill, bgStroke, textArea, leftButton, rightButton, width, height}
      */
-    createWidget(config) {
-        if (!this.scene) {
+    static createWidget(scene, config) {
+        if (!scene) {
             console.error('[WidgetFactory] Scene is required');
             return null;
         }
@@ -61,12 +56,12 @@ export default class WidgetFactory {
             textArea: textAreaConfig,
             buttons: buttonsConfig,
             paddingPercent = WidgetFactory.DEFAULT_PADDING_PERCENT,
-            cornerRadius = this.cornerRadius || GameConfig.ui.DEFAULT_CORNER_RADIUS,
+            cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS,
             heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT
         } = config;
 
         // Access themeData from scene (consistent with ButtonFactory and TextAreaFactory)
-        const themeData = this.scene.themeData;
+        const themeData = scene.themeData;
 
         if (!textAreaConfig) {
             console.error('[WidgetFactory] textArea configuration is required');
@@ -74,17 +69,17 @@ export default class WidgetFactory {
         }
 
         // Calculate widget height
-        const widgetHeight = this.scene.scale.height * heightPercent;
+        const widgetHeight = scene.scale.height * heightPercent;
 
         // Create widget container
         // Note: Containers don't have setOrigin, but we'll draw graphics centered
-        const widget = this.scene.add.container(0, 0);
+        const widget = scene.add.container(0, 0);
         widget.label = 'widget';
         widget.setVisible(false); // Hide until positioned
 
         // Create textArea first (needed for width calculation)
         // TextAreaFactory accesses themeData from scene directly (consistent with ButtonFactory)
-        const textArea = TextAreaFactory.createTextArea(this.scene, {
+        const textArea = TextAreaFactory.createTextArea(scene, {
             ...textAreaConfig,
             heightPercent: heightPercent
         });
@@ -103,7 +98,7 @@ export default class WidgetFactory {
         if (buttonsConfig) {
             // Create left button
             if (buttonsConfig.left) {
-                const leftButtonResult = ButtonFactory.createButton(this.scene, {
+                const leftButtonResult = ButtonFactory.createButton(scene, {
                     label: 'widget_leftButton',
                     buttonType: 'text',
                     text: buttonsConfig.left.text,
@@ -127,7 +122,7 @@ export default class WidgetFactory {
 
             // Create right button
             if (buttonsConfig.right) {
-                const rightButtonResult = ButtonFactory.createButton(this.scene, {
+                const rightButtonResult = ButtonFactory.createButton(scene, {
                     label: 'widget_rightButton',
                     buttonType: 'text',
                     text: buttonsConfig.right.text,
@@ -169,7 +164,7 @@ export default class WidgetFactory {
 
         // Create fill layer (base) - just fill, no stroke
         // Draw centered: container's x=0 represents center, so draw from -widgetWidth/2
-        const bgFill = this.scene.add.graphics();
+        const bgFill = scene.add.graphics();
         bgFill.fillStyle(fillColor, fillAlpha);
         bgFill.fillRoundedRect(-widgetWidth / 2, -widgetHeight / 2, widgetWidth, widgetHeight, radius);
         bgFill.setDepth(0); // Base layer
@@ -185,7 +180,7 @@ export default class WidgetFactory {
 
         // Create stroke layer (top) - just stroke, no fill
         // Draw centered: container's x=0 represents center, so draw from -widgetWidth/2
-        const bgStroke = this.scene.add.graphics();
+        const bgStroke = scene.add.graphics();
         bgStroke.lineStyle(strokeWidth, strokeColor, strokeAlpha);
         bgStroke.strokeRoundedRect(-widgetWidth / 2, -widgetHeight / 2, widgetWidth, widgetHeight, radius);
         bgStroke.setDepth(20); // Top layer
@@ -236,4 +231,5 @@ export default class WidgetFactory {
         };
     }
 }
+
 

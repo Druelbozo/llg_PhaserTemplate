@@ -13,7 +13,7 @@
  * gameStateManager.changeCredits(1); // Increase credits
  */
 
-import { GameConfig } from './GameConfig.js';
+import { GameConfig } from '../../utils/game/GameConfig.js';
 
 export default class GameStateManager {
     /**

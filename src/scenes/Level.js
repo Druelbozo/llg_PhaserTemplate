@@ -12,11 +12,11 @@ import BackgroundScalingService from '../services/ui/BackgroundScalingService.js
 import ButtonManager from '../services/ui/ButtonManager.js';
 import ButtonHelper from '../utils/ui/ButtonHelper.js';
 import ButtonFactory from '../utils/ui/ButtonFactory.js';
-import WidgetFactory from '../services/ui/WidgetFactory.js';
+import WidgetFactory from '../utils/ui/WidgetFactory.js';
 import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
 import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
 import { GameConfig } from '../utils/game/GameConfig.js';
-import GameStateManager from '../utils/game/GameStateManager.js';
+import GameStateManager from '../services/game/GameStateManager.js';
 import { formatPenniesToDollars } from '../utils/ui/FormattingUtils.js';
 /* END-USER-IMPORTS */
 
@@ -230,14 +230,11 @@ export default class Level extends Phaser.Scene {
 			this.infoIcon = infoButtonResult.content;
 		}
 
-		// Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from ui-defaults.js)
-		this.widgetFactory = new WidgetFactory(this);
-
 		// Create bet widget using WidgetFactory
-		// Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+		// Uses shared defaults: heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
 		// Initialize with starting bet value from GameConfig
 		const startingBet = GameConfig.game.CREDIT_VALUE_MINOR * GameConfig.game.STARTING_CREDITS;
-		const betWidget = this.widgetFactory.createWidget({
+		const betWidget = WidgetFactory.createWidget(this, {
 			textArea: {
 				titleText: 'Bet:',
 				valueText: formatPenniesToDollars(startingBet)
