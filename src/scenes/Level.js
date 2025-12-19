@@ -11,8 +11,10 @@ import StateManager from "../prefabs/game/StateManager.js";
 import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
 import ButtonManager from '../services/ui/ButtonManager.js';
 import ButtonHelper from '../utils/ui/ButtonHelper.js';
+import ButtonFactory from '../utils/ui/ButtonFactory.js';
 import WidgetFactory from '../services/ui/WidgetFactory.js';
 import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
+import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -120,9 +122,10 @@ export default class Level extends Phaser.Scene {
 
 		this.editorCreate();
 
-		// Global constants for consistent sizing across all UI elements
-		const GLOBAL_CORNER_RADIUS = 0.3; // Used by all buttons, widgets, and text areas
-		const GLOBAL_HEIGHT_PERCENT = 0.1; // Used for button height and textArea height (10% of screen height)
+		// UI factories use shared defaults from src/utils/ui/ui-defaults.js
+		// DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
+		// DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
+		// These can be overridden in individual factory calls if needed
 
 		// Initialize ButtonManager for button interactions
 		this.buttonManager = new ButtonManager(this);
@@ -154,30 +157,6 @@ export default class Level extends Phaser.Scene {
 			}
 		}
 
-		// Define button configurations
-		const buttonConfigs = [
-			{
-				label: 'soundButton',
-				buttonType: 'icon',
-				icon: 'icon_sound_on_128',
-				iconLabel: 'soundIcon',
-				aspectRatio: 1.0
-			},
-			{
-				label: 'infoButton',
-				buttonType: 'icon',
-				icon: 'icon_info_128',
-				iconLabel: 'infoIcon',
-				aspectRatio: 1.0
-			},
-			{
-				label: 'dealButton',
-				buttonType: 'text',
-				text: 'Deal',
-				aspectRatio: 2.0
-			}
-		];
-
 		// Define onClick callbacks
 		const onClickCallbacks = {
 			soundButton: () => {
@@ -191,50 +170,56 @@ export default class Level extends Phaser.Scene {
 			}
 		};
 
-		// Create all buttons with relative positioning
-		const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, {
-			anchor: 'center',
-			verticalPosition: 'bottom',
-			insetY: 20,
-			buttonSpacingPercent: 0.1,
-			heightPercent: GLOBAL_HEIGHT_PERCENT,
-			cornerRadius: GLOBAL_CORNER_RADIUS,
-			origin: { x: 0.5, y: 1.0 },
-			iconScale: 0.8,
-			textScale: 0.5,
-			//useNineSlice: false,
-			//startScale: 0.75,
+		// Create buttons individually (positioning will be handled by LayoutGroupFactory)
+		// Uses ButtonFactory defaults: origin = {x: 0.5, y: 0.5}, iconScale = 0.8, textScale = 0.5
+		// heightPercent, cornerRadius, and position use shared defaults from ui-defaults.js
+		const soundButtonResult = ButtonFactory.createButton(this, {
+			label: 'soundButton',
+			buttonType: 'icon',
+			icon: 'icon_sound_on_128',
+			iconLabel: 'soundIcon',
+			aspectRatio: 1.0
 		});
 
+		const infoButtonResult = ButtonFactory.createButton(this, {
+			label: 'infoButton',
+			buttonType: 'icon',
+			icon: 'icon_info_128',
+			iconLabel: 'infoIcon',
+			aspectRatio: 1.0
+		});
+
+		const dealButtonResult = ButtonFactory.createButton(this, {
+			label: 'dealButton',
+			buttonType: 'text',
+			text: 'Deal',
+			aspectRatio: 2.0
+		});
+
+		// Verify buttons were created
+		if (!soundButtonResult || !soundButtonResult.container) {
+			console.error('[Level] Failed to create soundButton');
+		}
+		if (!infoButtonResult || !infoButtonResult.container) {
+			console.error('[Level] Failed to create infoButton');
+		}
+		if (!dealButtonResult || !dealButtonResult.container) {
+			console.error('[Level] Failed to create dealButton');
+		}
+
 		// Store button results for later access if needed
-		if (buttonResults.length > 0) {
-			const soundButtonResult = buttonResults.find(r => r.label === 'soundButton');
-			if (soundButtonResult && soundButtonResult.content) {
-				this.soundIcon = soundButtonResult.content;
-			}
-			
-			const infoButtonResult = buttonResults.find(r => r.label === 'infoButton');
-			if (infoButtonResult && infoButtonResult.content) {
-				this.infoIcon = infoButtonResult.content;
-			}
+		if (soundButtonResult && soundButtonResult.content) {
+			this.soundIcon = soundButtonResult.content;
+		}
+		if (infoButtonResult && infoButtonResult.content) {
+			this.infoIcon = infoButtonResult.content;
 		}
 
-		// Emit onGameInitalized event for theme scriptNodes AFTER buttons are created
-		// This ensures the scriptNodes have set up their event listeners first
-		if (this.themeData) {
-			this.events.emit("onGameInitalized");
-			
-			// Register buttons with ButtonManager AFTER theme colors are applied
-			// Use a short delay to ensure theme script nodes have executed
-			this.time.delayedCall(50, () => {
-				ButtonHelper.registerButtonsWithDefaults(this.buttonManager, buttonResults, onClickCallbacks);
-			});
-		}
-
-		// Create WidgetFactory instance
-		this.widgetFactory = new WidgetFactory(this, GLOBAL_CORNER_RADIUS);
+		// Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from ui-defaults.js)
+		this.widgetFactory = new WidgetFactory(this);
 
 		// Create bet widget using WidgetFactory
+		// Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
 		const betWidget = this.widgetFactory.createWidget({
 			widgetType: 'bet',
 			textArea: {
@@ -259,16 +244,43 @@ export default class Level extends Phaser.Scene {
 				}
 			},
 			paddingPercent: 0.1,
-			cornerRadius: GLOBAL_CORNER_RADIUS,
-			heightPercent: GLOBAL_HEIGHT_PERCENT,
 			themeData: this.themeData
 		});
 
-		// Position widget (center bottom, above other buttons)
+		// Make widget visible
 		if (betWidget && betWidget.widget) {
-			betWidget.widget.x = this.scale.width / 2;
-			betWidget.widget.y = this.scale.height - 150; // Position above bottom buttons
 			betWidget.widget.setVisible(true);
+		}
+
+		// Create layout group with all elements (buttons + widget)
+		const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+			soundButtonResult,
+			infoButtonResult,
+			dealButtonResult,
+			betWidget
+		], {
+			anchor: 'center',
+			verticalPosition: 'bottom',
+			insetY: 20,
+			spacingPercent: 0.1
+		});
+
+		// Add layout group container to scene
+		if (layoutGroup && layoutGroup.container) {
+			this.add.existing(layoutGroup.container);
+		}
+
+		// Emit onGameInitalized event for theme scriptNodes AFTER buttons are created
+		// This ensures the scriptNodes have set up their event listeners first
+		if (this.themeData) {
+			this.events.emit("onGameInitalized");
+			
+			// Register buttons with ButtonManager AFTER theme colors are applied
+			// Use a short delay to ensure theme script nodes have executed
+			this.time.delayedCall(50, () => {
+				const buttonResults = [soundButtonResult, infoButtonResult, dealButtonResult];
+				ButtonHelper.registerButtonsWithDefaults(this.buttonManager, buttonResults, onClickCallbacks);
+			});
 		}
 
 		// Register widget buttons with ButtonManager

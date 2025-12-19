@@ -25,9 +25,10 @@
 
 import TextAreaFactory from '../../utils/ui/TextAreaFactory.js';
 import ButtonFactory from '../../utils/ui/ButtonFactory.js';
+import { DEFAULT_HEIGHT_PERCENT, DEFAULT_CORNER_RADIUS } from '../../utils/ui/ui-defaults.js';
 
 export default class WidgetFactory {
-    constructor(scene, cornerRadius = 0.3) {
+    constructor(scene, cornerRadius = DEFAULT_CORNER_RADIUS) {
         this.scene = scene;
         this.cornerRadius = cornerRadius;
     }
@@ -46,8 +47,8 @@ export default class WidgetFactory {
      * @param {Object} [config.buttons.left] - Left button config {text, onClick}
      * @param {Object} [config.buttons.right] - Right button config {text, onClick}
      * @param {number} [config.paddingPercent=0.1] - Padding as % of widget height (default: 0.1 = 10%)
-     * @param {number} config.cornerRadius - Corner radius for all layers
-     * @param {number} config.heightPercent - Height as % of screen height
+     * @param {number} [config.cornerRadius] - Corner radius for all layers (defaults to DEFAULT_CORNER_RADIUS = 0.3)
+     * @param {number} [config.heightPercent] - Height as % of screen height (defaults to DEFAULT_HEIGHT_PERCENT = 0.1)
      * @param {Object} config.themeData - Theme data object for styling
      * @returns {Object} Object with {widget, bgFill, bgStroke, textArea, leftButton, rightButton, width, height}
      */
@@ -62,8 +63,8 @@ export default class WidgetFactory {
             textArea: textAreaConfig,
             buttons: buttonsConfig,
             paddingPercent = 0.1,
-            cornerRadius,
-            heightPercent,
+            cornerRadius = this.cornerRadius || DEFAULT_CORNER_RADIUS,
+            heightPercent = DEFAULT_HEIGHT_PERCENT,
             themeData
         } = config;
 
@@ -72,15 +73,11 @@ export default class WidgetFactory {
             return null;
         }
 
-        if (heightPercent === undefined) {
-            console.error('[WidgetFactory] heightPercent is required');
-            return null;
-        }
-
         // Calculate widget height
         const widgetHeight = this.scene.scale.height * heightPercent;
 
         // Create widget container
+        // Note: Containers don't have setOrigin, but we'll draw graphics centered
         const widget = this.scene.add.container(0, 0);
         widget.label = widgetType ? `${widgetType}Widget` : 'widget';
         widget.setVisible(false); // Hide until positioned
@@ -171,9 +168,10 @@ export default class WidgetFactory {
         const fillColor = Phaser.Display.Color.HexStringToColor(fillColorHex).color;
 
         // Create fill layer (base) - just fill, no stroke
+        // Draw centered: container's x=0 represents center, so draw from -widgetWidth/2
         const bgFill = this.scene.add.graphics();
         bgFill.fillStyle(fillColor, fillAlpha);
-        bgFill.fillRoundedRect(0, -widgetHeight / 2, widgetWidth, widgetHeight, radius);
+        bgFill.fillRoundedRect(-widgetWidth / 2, -widgetHeight / 2, widgetWidth, widgetHeight, radius);
         bgFill.setDepth(0); // Base layer
 
         // Get theme styling for stroke layer
@@ -186,26 +184,28 @@ export default class WidgetFactory {
         const strokeColor = Phaser.Display.Color.HexStringToColor(strokeColorHex).color;
 
         // Create stroke layer (top) - just stroke, no fill
+        // Draw centered: container's x=0 represents center, so draw from -widgetWidth/2
         const bgStroke = this.scene.add.graphics();
         bgStroke.lineStyle(strokeWidth, strokeColor, strokeAlpha);
-        bgStroke.strokeRoundedRect(0, -widgetHeight / 2, widgetWidth, widgetHeight, radius);
+        bgStroke.strokeRoundedRect(-widgetWidth / 2, -widgetHeight / 2, widgetWidth, widgetHeight, radius);
         bgStroke.setDepth(20); // Top layer
 
         // Position elements within widget
-        // Position left button (if exists)
+        // With origin (0.5, 0.5), widget extends from -widgetWidth/2 to +widgetWidth/2
+        // Position left button (if exists) at left edge
         if (leftButton && leftButton.container) {
-            leftButton.container.x = leftButtonWidth / 2;
+            leftButton.container.x = -widgetWidth / 2 + (leftButtonWidth / 2);
             leftButton.container.y = 0; // Vertically centered
         }
 
         // Position textArea (centered horizontally in remaining space between buttons)
-        // TextArea x position: leftButtonWidth + padding + (textArea.width / 2)
-        textArea.container.x = leftButtonWidth + padding + (textArea.width / 2);
+        // TextArea x position: from left edge, go past left button and padding
+        textArea.container.x = -widgetWidth / 2 + leftButtonWidth + padding + (textArea.width / 2);
         textArea.container.y = 0; // Vertically centered
 
-        // Position right button (if exists)
+        // Position right button (if exists) at right edge
         if (rightButton && rightButton.container) {
-            rightButton.container.x = widgetWidth - (rightButtonWidth / 2);
+            rightButton.container.x = widgetWidth / 2 - (rightButtonWidth / 2);
             rightButton.container.y = 0; // Vertically centered
         }
 

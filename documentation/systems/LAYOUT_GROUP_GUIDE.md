@@ -1,0 +1,622 @@
+# Layout Group System
+
+## Overview
+
+The Layout Group System provides a flexible solution for arranging UI elements (buttons, widgets, textAreas) with consistent spacing and positioning. It automatically calculates spacing based on element heights and supports multiple alignment options.
+
+The system consists of one core component:
+
+- **LayoutGroupFactory**: Creates layout groups that arrange UI elements horizontally with even spacing
+
+The system integrates seamlessly with ButtonFactory, WidgetFactory, and TextAreaFactory to create cohesive UI layouts.
+
+## System Architecture
+
+### Component Overview
+
+The layout group system follows a clear workflow from creation to display:
+
+```mermaid
+flowchart TD
+    A[SceneCreate] --> B[CreateUIElements]
+    B --> C[ButtonFactoryCreateButton]
+    B --> D[WidgetFactoryCreateWidget]
+    B --> E[TextAreaFactoryCreateTextArea]
+    C --> F[LayoutGroupFactoryCreateLayoutGroup]
+    D --> F
+    E --> F
+    F --> G[ExtractElementContainers]
+    G --> H[GetElementDimensions]
+    H --> I[CalculateLargestHeight]
+    I --> J[CalculateSpacing]
+    J --> K[CalculateTotalGroupWidth]
+    K --> L[CalculateContainerPosition]
+    L --> M[CreateLayoutContainer]
+    M --> N[AddElementsToContainer]
+    N --> O[PositionElements]
+    O --> P[LayoutGroupReady]
+```
+
+### Component Responsibilities
+
+**LayoutGroupFactory**:
+- Arranges UI elements horizontally with consistent spacing
+- Calculates spacing based on largest element height (not width)
+- Supports flexible positioning (anchor, verticalPosition, insetY)
+- Handles multiple element types (buttons, widgets, textAreas)
+- Automatically extracts containers and dimensions from element result objects
+- Creates a container that groups all elements together
+
+### Layout Group Structure
+
+Layout groups are composed of a container with all UI elements as children:
+
+```
+Container (layoutGroup container)
+├── Container (element 1 - e.g., soundButton)
+├── Container (element 2 - e.g., infoButton)
+├── Container (element 3 - e.g., dealButton)
+└── Container (element 4 - e.g., betWidget)
+```
+
+**Element Positioning**:
+- All elements are positioned horizontally with consistent spacing
+- Spacing is calculated as a percentage of the largest element's height
+- Elements maintain their individual origins (typically 0.5, 0.5 for center)
+- The layout container's center represents the group's position
+
+## Component Details
+
+### LayoutGroupFactory
+
+**Location**: `src/utils/ui/LayoutGroupFactory.js`
+
+**Purpose**: Creates layout groups that arrange UI elements with even spacing and flexible positioning.
+
+**Key Features**:
+- Automatic spacing calculation based on largest element height
+- Supports buttons, widgets, and textAreas
+- Flexible horizontal alignment (center, left, right)
+- Flexible vertical positioning (top, center, bottom)
+- Configurable spacing percentage
+- Automatic dimension extraction from element result objects
+
+**Main Method**: `createLayoutGroup(scene, elements, layoutOptions)`
+
+**Returns**: `{container, elements, width, height}`
+- `container`: Phaser Container holding all elements
+- `elements`: Original element result objects (for reference)
+- `width`: Total width of the layout group
+- `height`: Height of the largest element
+
+## Spacing Calculation
+
+### How Spacing Works
+
+Spacing is calculated based on the **height** of the largest element, not width:
+
+```
+spacing = largestHeight * spacingPercent
+```
+
+**Why height-based spacing?**
+- All UI elements (buttons, widgets, textAreas) share the same height when using shared defaults
+- Height-based spacing ensures visual consistency regardless of element width
+- Wide elements (like widgets) won't create larger gaps than narrow elements (like icon buttons)
+
+**Example**:
+- Largest element height: 192px (10% of 1920px screen)
+- `spacingPercent`: 0.1 (10%)
+- **Spacing**: 192 * 0.1 = **19.2px** between all elements
+
+### Element Dimension Extraction
+
+LayoutGroupFactory automatically extracts dimensions from different element types:
+
+1. **Widgets**: Uses `element.width` and `element.height` properties (stored calculated dimensions)
+2. **TextAreas**: Uses `element.width` and `element.height` properties
+3. **Buttons**: Extracts from `element.background` or `element.nineslice` (Sprite or NineSlice)
+
+**Important**: For widgets, stored width/height are used (not `getBounds()`) to avoid including visual artifacts like stroke width.
+
+## Complete Workflow
+
+### Step 1: Create UI Elements
+
+Create the UI elements you want to arrange:
+
+```javascript
+import ButtonFactory from '../utils/ui/ButtonFactory.js';
+import WidgetFactory from '../services/ui/WidgetFactory.js';
+
+// Create buttons
+const soundButtonResult = ButtonFactory.createButton(this, {
+    label: 'soundButton',
+    buttonType: 'icon',
+    icon: 'icon_sound_on_128',
+    aspectRatio: 1.0
+});
+
+const infoButtonResult = ButtonFactory.createButton(this, {
+    label: 'infoButton',
+    buttonType: 'icon',
+    icon: 'icon_info_128',
+    aspectRatio: 1.0
+});
+
+const dealButtonResult = ButtonFactory.createButton(this, {
+    label: 'dealButton',
+    buttonType: 'text',
+    text: 'Deal',
+    aspectRatio: 2.0
+});
+
+// Create widget
+const betWidget = this.widgetFactory.createWidget({
+    widgetType: 'bet',
+    textArea: {
+        titleText: 'Bet:',
+        valueText: '5.00',
+        titleFontSizePercent: 0.2,
+        valueFontSizePercent: 0.5
+    },
+    buttons: {
+        left: { text: '-', onClick: () => {} },
+        right: { text: '+', onClick: () => {} }
+    },
+    themeData: this.themeData
+});
+```
+
+### Step 2: Create Layout Group
+
+Use `LayoutGroupFactory.createLayoutGroup()` to arrange all elements:
+
+```javascript
+import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
+
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    soundButtonResult,
+    infoButtonResult,
+    dealButtonResult,
+    betWidget
+], {
+    anchor: 'center',           // Horizontal alignment: 'center' | 'left' | 'right'
+    verticalPosition: 'bottom',  // Vertical position: 'top' | 'center' | 'bottom'
+    insetY: 20,                 // Vertical inset from edge (in pixels)
+    spacingPercent: 0.1         // Spacing as 10% of largest element height
+});
+```
+
+### Step 3: Add Layout Group to Scene
+
+Add the layout group container to the scene:
+
+```javascript
+if (layoutGroup && layoutGroup.container) {
+    this.add.existing(layoutGroup.container);
+}
+```
+
+## Configuration Options
+
+### LayoutGroupFactory Configuration
+
+#### Required Parameters
+- **`scene`** (Phaser.Scene): Phaser scene instance
+- **`elements`** (Array<Object>): Array of UI element result objects (buttons, widgets, textAreas)
+
+#### Optional Parameters (layoutOptions)
+- **`anchor`** (string): Horizontal alignment. Default: `'center'`
+  - `'center'`: Center the group horizontally
+  - `'left'`: Align group to the left
+  - `'right'`: Align group to the right
+- **`verticalPosition`** (string): Vertical position. Default: `'bottom'`
+  - `'top'`: Position at top of screen
+  - `'center'`: Position at center of screen
+  - `'bottom'`: Position at bottom of screen
+- **`insetY`** (number): Vertical inset from edge (in pixels). Default: `0`
+  - For `'top'`: Distance from top edge
+  - For `'bottom'`: Distance from bottom edge
+  - For `'center'`: Not used (centered vertically)
+- **`spacingPercent`** (number): Horizontal spacing between elements as percentage of largest element height. Default: `0.1` (10%)
+  - Example: `0.1` = spacing is 10% of largest element height
+  - Scales proportionally with element size
+
+## Positioning Details
+
+### Horizontal Alignment (anchor)
+
+The `anchor` option controls how the layout group is positioned horizontally:
+
+#### `'center'` (Default)
+- Layout group is centered horizontally on screen
+- Container X position: `scene.scale.width / 2`
+- Elements are arranged symmetrically around the center
+
+#### `'left'`
+- Layout group is aligned to the left
+- Container X position: `totalGroupWidth / 2 + insetY`
+- Note: `insetY` is used as horizontal inset for left/right anchors
+
+#### `'right'`
+- Layout group is aligned to the right
+- Container X position: `scene.scale.width - (totalGroupWidth / 2) - insetY`
+- Note: `insetY` is used as horizontal inset for left/right anchors
+
+### Vertical Positioning (verticalPosition)
+
+The `verticalPosition` option controls how the layout group is positioned vertically:
+
+#### `'bottom'` (Default)
+- Layout group is positioned at the bottom of the screen
+- Container Y position: `scene.scale.height - insetY`
+- Elements are arranged above the bottom edge by `insetY` pixels
+
+#### `'top'`
+- Layout group is positioned at the top of the screen
+- Container Y position: `insetY`
+- Elements are arranged below the top edge by `insetY` pixels
+
+#### `'center'`
+- Layout group is centered vertically on screen
+- Container Y position: `scene.scale.height / 2`
+- `insetY` is not used for center positioning
+
+### Element Positioning Within Group
+
+Elements are positioned within the layout container using their centers:
+
+1. **Start Position**: Left edge of group at `-totalGroupWidth / 2`
+2. **Element Center**: Each element's center is positioned at `currentX + (elementWidth / 2)`
+3. **Spacing**: Move to next position: `currentX += elementWidth + spacing`
+4. **Vertical Alignment**: All elements are vertically centered (`y = 0` in container space)
+
+## Real-World Example: Complete Layout Setup
+
+From `src/scenes/Level.js`:
+
+```javascript
+import ButtonFactory from '../utils/ui/ButtonFactory.js';
+import WidgetFactory from '../services/ui/WidgetFactory.js';
+import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
+
+create() {
+    // UI factories use shared defaults from src/utils/ui/ui-defaults.js
+    // DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
+    // DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
+
+    // Create buttons (uses ButtonFactory defaults)
+    const soundButtonResult = ButtonFactory.createButton(this, {
+        label: 'soundButton',
+        buttonType: 'icon',
+        icon: 'icon_sound_on_128',
+        iconLabel: 'soundIcon',
+        aspectRatio: 1.0
+    });
+
+    const infoButtonResult = ButtonFactory.createButton(this, {
+        label: 'infoButton',
+        buttonType: 'icon',
+        icon: 'icon_info_128',
+        iconLabel: 'infoIcon',
+        aspectRatio: 1.0
+    });
+
+    const dealButtonResult = ButtonFactory.createButton(this, {
+        label: 'dealButton',
+        buttonType: 'text',
+        text: 'Deal',
+        aspectRatio: 2.0
+    });
+
+    // Create widget (uses WidgetFactory defaults)
+    const betWidget = this.widgetFactory.createWidget({
+        widgetType: 'bet',
+        textArea: {
+            titleText: 'Bet:',
+            valueText: '5.00',
+            titleFontSizePercent: 0.2,
+            valueFontSizePercent: 0.5,
+            verticalPositionPercent: 0.0
+        },
+        buttons: {
+            left: { text: '-', onClick: () => {} },
+            right: { text: '+', onClick: () => {} }
+        },
+        paddingPercent: 0.1,
+        themeData: this.themeData
+    });
+
+    // Create layout group with all elements
+    const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+        soundButtonResult,
+        infoButtonResult,
+        dealButtonResult,
+        betWidget
+    ], {
+        anchor: 'center',
+        verticalPosition: 'bottom',
+        insetY: 20,
+        spacingPercent: 0.1
+    });
+
+    // Add layout group container to scene
+    if (layoutGroup && layoutGroup.container) {
+        this.add.existing(layoutGroup.container);
+    }
+}
+```
+
+## Advanced Usage
+
+### Mixed Element Types
+
+Layout groups can contain any combination of buttons, widgets, and textAreas:
+
+```javascript
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    soundButtonResult,      // Button
+    infoButtonResult,       // Button
+    betWidget,              // Widget
+    balanceTextArea         // TextArea
+], {
+    anchor: 'center',
+    verticalPosition: 'bottom',
+    spacingPercent: 0.1
+});
+```
+
+### Custom Spacing
+
+Adjust spacing for different visual effects:
+
+```javascript
+// Tight spacing (5% of height)
+const tightLayout = LayoutGroupFactory.createLayoutGroup(this, elements, {
+    spacingPercent: 0.05
+});
+
+// Loose spacing (20% of height)
+const looseLayout = LayoutGroupFactory.createLayoutGroup(this, elements, {
+    spacingPercent: 0.2
+});
+```
+
+### Top-Aligned Layout
+
+Position elements at the top of the screen:
+
+```javascript
+const topLayout = LayoutGroupFactory.createLayoutGroup(this, elements, {
+    anchor: 'center',
+    verticalPosition: 'top',
+    insetY: 50  // 50px from top edge
+});
+```
+
+### Left-Aligned Layout
+
+Position elements on the left side:
+
+```javascript
+const leftLayout = LayoutGroupFactory.createLayoutGroup(this, elements, {
+    anchor: 'left',
+    verticalPosition: 'bottom',
+    insetY: 20  // 20px from left and bottom
+});
+```
+
+### Accessing Individual Elements
+
+Access elements from the layout group result:
+
+```javascript
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    soundButtonResult,
+    infoButtonResult,
+    betWidget
+], layoutOptions);
+
+// Access original elements
+const soundButton = layoutGroup.elements[0];
+const betWidget = layoutGroup.elements[2];
+
+// Access layout container
+const container = layoutGroup.container;
+
+// Access dimensions
+const totalWidth = layoutGroup.width;
+const totalHeight = layoutGroup.height;
+```
+
+### Dynamic Element Updates
+
+Update element values after layout creation:
+
+```javascript
+// Update widget value
+betWidget.textArea.valueField.text = '10.00';
+
+// Note: Layout group doesn't auto-update positions
+// If element sizes change significantly, recreate the layout group
+```
+
+## Best Practices
+
+1. **Use consistent heights**: Ensure all elements use the same `heightPercent` (via shared defaults) for consistent spacing
+2. **Height-based spacing**: Spacing is calculated from height, not width - this ensures visual consistency
+3. **Shared defaults**: Use `ui-defaults.js` for consistent sizing across all UI elements
+4. **Position after creation**: Layout group positions elements automatically - don't manually position elements before adding to layout
+5. **Single layout per group**: Don't add elements to multiple layout groups
+6. **Container management**: LayoutGroupFactory handles container hierarchy - don't manually move elements between containers
+7. **Spacing percentage**: Use `spacingPercent` (0.05 to 0.2) for responsive spacing that scales with element size
+8. **Inset values**: Use `insetY` for consistent margins from screen edges
+9. **Element order**: Order elements in the array in the order you want them displayed (left to right)
+10. **Access elements**: Use `layoutGroup.elements` to access original element result objects for updates
+
+## Common Patterns
+
+### Bottom Button Bar
+
+Create a horizontal button bar at the bottom of the screen:
+
+```javascript
+const buttonBar = LayoutGroupFactory.createLayoutGroup(this, buttonResults, {
+    anchor: 'center',
+    verticalPosition: 'bottom',
+    insetY: 20,
+    spacingPercent: 0.1
+});
+```
+
+### Top Status Bar
+
+Create a status bar at the top with widgets and textAreas:
+
+```javascript
+const statusBar = LayoutGroupFactory.createLayoutGroup(this, [
+    balanceWidget,
+    scoreTextArea,
+    levelTextArea
+], {
+    anchor: 'center',
+    verticalPosition: 'top',
+    insetY: 30,
+    spacingPercent: 0.15
+});
+```
+
+### Side Panel
+
+Create a vertical-aligned panel on the left or right:
+
+```javascript
+// Note: LayoutGroupFactory arranges horizontally
+// For vertical layouts, use multiple layout groups or manual positioning
+const leftPanel = LayoutGroupFactory.createLayoutGroup(this, elements, {
+    anchor: 'left',
+    verticalPosition: 'center',
+    insetY: 50
+});
+```
+
+## API Reference
+
+### LayoutGroupFactory
+
+#### `LayoutGroupFactory.createLayoutGroup(scene, elements, layoutOptions)`
+
+Creates a layout group that arranges UI elements with even spacing.
+
+**Parameters:**
+- `scene` (Phaser.Scene): Phaser scene instance
+- `elements` (Array<Object>): Array of UI element result objects
+  - Buttons: Result from `ButtonFactory.createButton()`
+  - Widgets: Result from `WidgetFactory.createWidget()`
+  - TextAreas: Result from `TextAreaFactory.createTextArea()`
+- `layoutOptions` (Object, optional): Layout configuration
+  - `anchor` (string, optional): Horizontal alignment. Default: `'center'`
+  - `verticalPosition` (string, optional): Vertical position. Default: `'bottom'`
+  - `insetY` (number, optional): Vertical inset from edge. Default: `0`
+  - `spacingPercent` (number, optional): Spacing as % of largest height. Default: `0.1`
+
+**Returns:** `{container, elements, width, height} | null`
+- `container` (Phaser.GameObjects.Container): Container holding all elements
+- `elements` (Array<Object>): Original element result objects (for reference)
+- `width` (number): Total width of the layout group
+- `height` (number): Height of the largest element
+
+**Returns `null` if:**
+- Scene is invalid
+- Elements array is empty or invalid
+- No valid elements found (missing containers or dimensions)
+
+## Return Object Properties
+
+### Container
+- **Type**: `Phaser.GameObjects.Container`
+- **Label**: `'layoutGroup'`
+- **Children**: All element containers (buttons, widgets, textAreas)
+- **Position**: Calculated based on `anchor` and `verticalPosition`
+- **Origin**: `(0.5, 0.5)` (center)
+- **Dimensions**: `width` and `height` properties set for reference
+
+### Elements
+- **Type**: `Array<Object>`
+- **Content**: Original element result objects passed to `createLayoutGroup()`
+- **Purpose**: Reference to original elements for updates or access
+
+### Width
+- **Type**: `number`
+- **Calculation**: Sum of all element widths + spacing between elements
+- **Formula**: `width1 + spacing + width2 + spacing + ... + widthN`
+
+### Height
+- **Type**: `number`
+- **Calculation**: Height of the largest element
+- **Purpose**: Used for spacing calculation and container height
+
+## Element Dimension Extraction
+
+LayoutGroupFactory automatically extracts dimensions from different element types:
+
+### Widgets
+- Uses `element.width` and `element.height` properties
+- These are stored calculated dimensions (not visual bounds)
+- Avoids including visual artifacts like stroke width
+
+### TextAreas
+- Uses `element.width` and `element.height` properties
+- These are calculated based on text content + padding
+
+### Buttons
+- Extracts from `element.background` (Sprite for programmatic buttons)
+- Or `element.nineslice` (NineSlice for 9-slice buttons)
+- Falls back to container's display list if needed
+
+## Troubleshooting
+
+### Elements Not Spacing Correctly
+
+**Problem**: Spacing looks inconsistent between elements.
+
+**Solutions**:
+- Ensure all elements use the same `heightPercent` (via shared defaults)
+- Check that element heights are actually the same (check console logs)
+- Verify `spacingPercent` is appropriate (0.05 to 0.2 recommended)
+
+### Elements Overlapping
+
+**Problem**: Elements are overlapping instead of spacing.
+
+**Solutions**:
+- Check that element dimensions are being extracted correctly
+- Verify elements have valid containers
+- Check console logs for dimension extraction warnings
+
+### Layout Group Not Visible
+
+**Problem**: Layout group container is created but not visible.
+
+**Solutions**:
+- Ensure you call `this.add.existing(layoutGroup.container)`
+- Check that element containers are visible
+- Verify layout group container position is within screen bounds
+
+### Wrong Position
+
+**Problem**: Layout group is positioned incorrectly.
+
+**Solutions**:
+- Check `anchor` and `verticalPosition` values
+- Verify `insetY` is appropriate for your use case
+- For left/right anchors, `insetY` is used as horizontal inset
+
+## See Also
+
+- [Button System](./BUTTON_SYSTEM_GUIDE.md) - How buttons are created and used in layouts
+- [Widget System](./WIDGET_SYSTEM_GUIDE.md) - How widgets are created and used in layouts
+- [TextArea System](./TEXTAREA_SYSTEM_GUIDE.md) - How textAreas are created and used in layouts
+- [UI Defaults](../src/utils/ui/ui-defaults.js) - Shared default values for UI factories
+

@@ -31,12 +31,19 @@ import OnEvent from '../../scriptNodes/basics/OnEvent.js';
 import setThemeColor from '../../scriptNodes/theme/setThemeColor.js';
 import FontUtils from '../media/FontUtils.js';
 import ColorUtils from '../ui/ColorUtils.js';
+import { DEFAULT_HEIGHT_PERCENT, DEFAULT_CORNER_RADIUS } from './ui-defaults.js';
 
 export default class ButtonFactory {
     // Prefab IDs for script nodes (used in scene file definitions)
     static ON_AWAKE_PREFAB_ID = "c0625a56-ee9d-4d1e-bd39-1293f2a0cadb";
     static ON_EVENT_PREFAB_ID = "7e57dc4b-3f41-476b-8431-f03ca75083fd";
     static SET_THEME_COLOR_PREFAB_ID = "959d638e-478d-449d-859a-6dfc5cb9288e";
+
+    // Default configuration constants (can be overridden in createButton config)
+    static DEFAULT_ORIGIN = { x: 0.5, y: 0.5 };  // Center origin (0.5, 0.5 = center, 0.5, 1.0 = bottom-center)
+    static DEFAULT_ICON_SCALE = 0.8;  // Icon scale factor (relative to button size)
+    static DEFAULT_TEXT_SCALE = 0.5;  // Text scale factor (relative to button height)
+    static DEFAULT_POSITION = { x: 0, y: 0 };  // Default position (for LayoutGroupFactory use case)
 
     /**
      * Create a gradient button background using canvas
@@ -121,17 +128,17 @@ export default class ButtonFactory {
      * @param {number} [config.aspectRatio=1.0] - Button aspect ratio (width/height). 1.0 = square, 2.0 = 2x wide, etc.
      * @param {boolean} [config.useNineSlice=false] - Use 9-slice system (legacy). If false, uses programmatic gradient buttons
      * @param {number} [config.startScale=1.0] - Initial scale multiplier for the button container (9-slice only, e.g., 0.8 = 80% of base size)
-     * @param {number} [config.heightPercent] - Button height as percentage of screen height (programmatic only, e.g., 0.1 = 10%)
-     * @param {number} [config.cornerRadius=0.125] - Corner radius (programmatic only: multiplier 0-1 or absolute >1, e.g., 0.125 = 12.5% of height)
-     * @param {Object} [config.position] - Position {x, y} in parent
-     * @param {Object} [config.origin] - Origin point {x, y} for positioning (defaults to {x: 0.5, y: 0.5} for center). e.g., {x: 0.5, y: 1.0} for bottom-center
+     * @param {number} [config.heightPercent] - Button height as percentage of screen height (programmatic only, defaults to DEFAULT_HEIGHT_PERCENT = 0.1 = 10%)
+     * @param {number} [config.cornerRadius] - Corner radius (programmatic only: multiplier 0-1 or absolute >1, defaults to DEFAULT_CORNER_RADIUS = 0.3 = 30% of height)
+     * @param {Object} [config.position] - Position {x, y} in parent (defaults to ButtonFactory.DEFAULT_POSITION = {x: 0, y: 0})
+     * @param {Object} [config.origin] - Origin point {x, y} for positioning (defaults to ButtonFactory.DEFAULT_ORIGIN = {x: 0.5, y: 0.5} for center). e.g., {x: 0.5, y: 1.0} for bottom-center
      * @param {Object} [config.hitArea] - Custom hitArea override
      * @param {boolean} [config.themeSupport=true] - Whether to add theme color support (9-slice only)
      * @param {string} [config.icon] - Icon texture key (for icon buttons)
-     * @param {number} [config.iconScale=0.8] - Icon scale factor (relative to button size)
+     * @param {number} [config.iconScale] - Icon scale factor (relative to button size, defaults to ButtonFactory.DEFAULT_ICON_SCALE = 0.8)
      * @param {string} [config.iconLabel] - Icon label for CLASS scope access
      * @param {string} [config.text] - Text content (for text buttons)
-     * @param {number} [config.textScale] - Text scale factor (relative to button height, e.g., 0.4 = 40% of button height)
+     * @param {number} [config.textScale] - Text scale factor (relative to button height, defaults to ButtonFactory.DEFAULT_TEXT_SCALE = 0.5, e.g., 0.4 = 40% of button height)
      * @param {Object} [config.textStyle] - Text style options
      * @param {string} [config.secondaryText] - Optional secondary text
      * @param {Object} [config.secondaryTextStyle] - Secondary text style options
@@ -149,17 +156,17 @@ export default class ButtonFactory {
             aspectRatio = 1.0,
             useNineSlice = false,
             startScale = 1.0,
-            heightPercent,
-            cornerRadius = 0.125,
-            position = { x: 0, y: 0 },
-            origin = { x: 0.5, y: 0.5 },
+            heightPercent = DEFAULT_HEIGHT_PERCENT,
+            cornerRadius = DEFAULT_CORNER_RADIUS,
+            position = { ...ButtonFactory.DEFAULT_POSITION },
+            origin = { ...ButtonFactory.DEFAULT_ORIGIN },
             hitArea,
             themeSupport = true,
             icon,
-            iconScale = 0.8,
+            iconScale = ButtonFactory.DEFAULT_ICON_SCALE,
             iconLabel,
             text,
-            textScale,
+            textScale = ButtonFactory.DEFAULT_TEXT_SCALE,
             textStyle,
             secondaryText,
             secondaryTextStyle
@@ -205,14 +212,14 @@ export default class ButtonFactory {
             aspectRatio = 1.0,
             startScale = 1.0,
             position = { x: 0, y: 0 },
-            origin = { x: 0.5, y: 0.5 },
+            origin = { ...ButtonFactory.DEFAULT_ORIGIN },
             hitArea,
             themeSupport = true,
             icon,
-            iconScale = 0.8,
+            iconScale = ButtonFactory.DEFAULT_ICON_SCALE,
             iconLabel,
             text,
-            textScale,
+            textScale = ButtonFactory.DEFAULT_TEXT_SCALE,
             textStyle,
             secondaryText,
             secondaryTextStyle
@@ -510,16 +517,16 @@ export default class ButtonFactory {
             label,
             buttonType,
             aspectRatio = 1.0,
-            heightPercent = 0.1,
-            cornerRadius = 0.125,
-            position = { x: 0, y: 0 },
-            origin = { x: 0.5, y: 0.5 },
+            heightPercent = DEFAULT_HEIGHT_PERCENT,
+            cornerRadius = DEFAULT_CORNER_RADIUS,
+            position = { ...ButtonFactory.DEFAULT_POSITION },
+            origin = { ...ButtonFactory.DEFAULT_ORIGIN },
             hitArea,
             icon,
-            iconScale = 0.8,
+            iconScale = ButtonFactory.DEFAULT_ICON_SCALE,
             iconLabel,
             text,
-            textScale,
+            textScale = ButtonFactory.DEFAULT_TEXT_SCALE,
             textStyle,
             secondaryText,
             secondaryTextStyle
