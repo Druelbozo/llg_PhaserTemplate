@@ -15,6 +15,9 @@ import ButtonFactory from '../utils/ui/ButtonFactory.js';
 import WidgetFactory from '../services/ui/WidgetFactory.js';
 import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
 import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
+import { GameConfig } from '../utils/GameConfig.js';
+import GameStateManager from '../utils/GameStateManager.js';
+import { formatPenniesToDollars } from '../utils/ui/FormattingUtils.js';
 /* END-USER-IMPORTS */
 
 export default class Level extends Phaser.Scene {
@@ -122,10 +125,16 @@ export default class Level extends Phaser.Scene {
 
 		this.editorCreate();
 
-		// UI factories use shared defaults from src/utils/ui/ui-defaults.js
+		// UI factories use shared defaults from GameConfig.ui
 		// DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
 		// DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
 		// These can be overridden in individual factory calls if needed
+
+		// Initialize GameStateManager for game state management
+		this.gameStateManager = new GameStateManager(this);
+		
+		// Set up event listener for state changes (uses scene's event system)
+		this.events.on('onStateChange', (state) => this.updateUI(state));
 
 		// Initialize ButtonManager for button interactions
 		this.buttonManager = new ButtonManager(this);
@@ -169,10 +178,10 @@ export default class Level extends Phaser.Scene {
 				console.log('Deal button clicked!');
 			},
 			betWidgetLeftButton: () => {
-				console.log('Minus clicked');
+				this.gameStateManager.changeCredits(-1);
 			},
 			betWidgetRightButton: () => {
-				console.log('Plus clicked');
+				this.gameStateManager.changeCredits(1);
 			}
 		};
 
@@ -226,10 +235,12 @@ export default class Level extends Phaser.Scene {
 
 		// Create bet widget using WidgetFactory
 		// Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+		// Initialize with starting bet value from GameConfig
+		const startingBet = GameConfig.game.CREDIT_VALUE_MINOR * GameConfig.game.STARTING_CREDITS;
 		const betWidget = this.widgetFactory.createWidget({
 			textArea: {
 				titleText: 'Bet:',
-				valueText: '5.00'
+				valueText: formatPenniesToDollars(startingBet)
 			},
 			buttons: {
 				left: {
@@ -242,6 +253,9 @@ export default class Level extends Phaser.Scene {
 				}
 			}
 		});
+		
+		// Store betWidget reference for UI updates
+		this.betWidget = betWidget;
 
 		// Make widget visible
 		if (betWidget && betWidget.widget) {
@@ -250,10 +264,14 @@ export default class Level extends Phaser.Scene {
 
 		// Create balance textArea
 		// TextAreaFactory accesses themeData from scene directly (consistent with ButtonFactory)
+		// Initialize with TEST_BALANCE from GameConfig, formatted as dollars
 		const balanceTextArea = TextAreaFactory.createTextArea(this, {
 			titleText: 'Balance:',
-			valueText: '2000.00'
+			valueText: formatPenniesToDollars(GameConfig.game.TEST_BALANCE)
 		});
+		
+		// Store balanceTextArea reference for UI updates
+		this.balanceTextArea = balanceTextArea;
 
 		// Create layout group with all elements (buttons + widget + textArea)
 		const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
@@ -288,18 +306,24 @@ export default class Level extends Phaser.Scene {
 		}
 
 		// Register widget buttons with ButtonManager
+		// Store button IDs for enable/disable functionality
 		if (betWidget && this.themeData) {
 			this.time.delayedCall(100, () => {
 				if (betWidget.leftButton) {
-					this.buttonManager.registerButton(betWidget.leftButton, {
+					this.betMinusButtonId = this.buttonManager.registerButton(betWidget.leftButton, {
+						id: 'bet_minus_button',
 						onClick: onClickCallbacks.betWidgetLeftButton
 					});
 				}
 				if (betWidget.rightButton) {
-					this.buttonManager.registerButton(betWidget.rightButton, {
+					this.betPlusButtonId = this.buttonManager.registerButton(betWidget.rightButton, {
+						id: 'bet_plus_button',
 						onClick: onClickCallbacks.betWidgetRightButton
 					});
 				}
+				
+				// Initialize button states based on starting credits
+				this.updateBetButtonStates();
 			});
 		}
 
@@ -307,6 +331,48 @@ export default class Level extends Phaser.Scene {
 
 			this.welcome.text = "Hello, World!";
 		});
+	}
+
+	/**
+	 * Update UI elements when game state changes
+	 * @param {Object} state - Current game state from GameStateManager
+	 */
+	updateUI(state) {
+		// Update bet widget textArea with formatted bet amount
+		if (this.betWidget && this.betWidget.textArea && this.betWidget.textArea.valueField) {
+			this.betWidget.textArea.valueField.text = formatPenniesToDollars(state.currentBet);
+		}
+		
+		// Update balance textArea with formatted balance
+		if (this.balanceTextArea && this.balanceTextArea.valueField) {
+			this.balanceTextArea.valueField.text = formatPenniesToDollars(state.currentBalance);
+		}
+		
+		// Update button states (enable/disable based on credits)
+		this.updateBetButtonStates();
+	}
+
+	/**
+	 * Update bet widget button states (enable/disable based on credit limits)
+	 */
+	updateBetButtonStates() {
+		if (!this.gameStateManager || !this.buttonManager) {
+			return;
+		}
+		
+		const state = this.gameStateManager.getState();
+		const atMin = state.currentCredits === GameConfig.game.MIN_CREDITS;
+		const atMax = state.currentCredits === GameConfig.game.MAX_CREDITS;
+		
+		// Disable minus button if at minimum credits
+		if (this.betMinusButtonId) {
+			this.buttonManager.setButtonEnabled(this.betMinusButtonId, !atMin);
+		}
+		
+		// Disable plus button if at maximum credits
+		if (this.betPlusButtonId) {
+			this.buttonManager.setButtonEnabled(this.betPlusButtonId, !atMax);
+		}
 	}
 
 	/* END-USER-CODE */

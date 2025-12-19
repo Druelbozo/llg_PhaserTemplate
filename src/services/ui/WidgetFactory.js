@@ -24,13 +24,13 @@
 
 import TextAreaFactory from '../../utils/ui/TextAreaFactory.js';
 import ButtonFactory from '../../utils/ui/ButtonFactory.js';
-import { DEFAULT_HEIGHT_PERCENT, DEFAULT_CORNER_RADIUS } from '../../utils/ui/ui-defaults.js';
+import { GameConfig } from '../../utils/GameConfig.js';
 
 export default class WidgetFactory {
     // Default configuration constants (can be overridden in createWidget config)
     static DEFAULT_PADDING_PERCENT = 0.1;  // Default padding as 10% of widget height
 
-    constructor(scene, cornerRadius = DEFAULT_CORNER_RADIUS) {
+    constructor(scene, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS) {
         this.scene = scene;
         this.cornerRadius = cornerRadius;
     }
@@ -61,8 +61,8 @@ export default class WidgetFactory {
             textArea: textAreaConfig,
             buttons: buttonsConfig,
             paddingPercent = WidgetFactory.DEFAULT_PADDING_PERCENT,
-            cornerRadius = this.cornerRadius || DEFAULT_CORNER_RADIUS,
-            heightPercent = DEFAULT_HEIGHT_PERCENT
+            cornerRadius = this.cornerRadius || GameConfig.ui.DEFAULT_CORNER_RADIUS,
+            heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT
         } = config;
 
         // Access themeData from scene (consistent with ButtonFactory and TextAreaFactory)

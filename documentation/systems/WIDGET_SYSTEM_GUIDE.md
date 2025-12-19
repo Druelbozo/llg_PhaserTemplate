@@ -222,11 +222,11 @@ Create a WidgetFactory instance in your scene's `create()` method:
 import WidgetFactory from '../services/ui/WidgetFactory.js';
 
 create() {
-    // UI factories use shared defaults from src/utils/ui/ui-defaults.js
+    // UI factories use shared defaults from GameConfig.ui
     // DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
     // DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
 
-    // Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from ui-defaults.js)
+    // Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from GameConfig.ui)
     this.widgetFactory = new WidgetFactory(this);
 }
 ```
@@ -260,7 +260,7 @@ const betWidget = this.widgetFactory.createWidget({
         }
     }
     // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
-    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+    // Uses shared defaults: heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
     // WidgetFactory accesses themeData from scene automatically (consistent with ButtonFactory and TextAreaFactory)
 });
 ```
@@ -318,9 +318,9 @@ if (betWidget && this.themeData) {
 - **`textArea`** (Object): TextArea configuration (see TextAreaFactory)
 
 #### Optional Parameters
-- **`heightPercent`** (number): Widget height as percentage of screen height. Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
+- **`heightPercent`** (number): Widget height as percentage of screen height. Default: `GameConfig.ui.DEFAULT_HEIGHT_PERCENT` (0.1 = 10%)
   - Example: `0.1` = 10% of screen height
-- **`cornerRadius`** (number): Corner radius for all layers. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3 = 30% of height)
+- **`cornerRadius`** (number): Corner radius for all layers. Default: `GameConfig.ui.DEFAULT_CORNER_RADIUS` (0.3 = 30% of height)
   - Multiplier (0-1): Percentage of widget height (e.g., `0.3` = 30% of height)
   - Absolute (>1): Pixel value (e.g., `10` = 10 pixels)
 - **`buttons`** (Object): Button configuration
@@ -382,19 +382,19 @@ import WidgetFactory from '../services/ui/WidgetFactory.js';
 import ButtonManager from '../services/ui/ButtonManager.js';
 
 create() {
-    // UI factories use shared defaults from src/utils/ui/ui-defaults.js
+    // UI factories use shared defaults from GameConfig.ui
     // DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
     // DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
 
     // Initialize ButtonManager
     this.buttonManager = new ButtonManager(this);
 
-    // Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from ui-defaults.js)
+    // Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from GameConfig.ui)
     this.widgetFactory = new WidgetFactory(this);
 
     // Create bet widget
     // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
-    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+    // Uses shared defaults: heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
     // WidgetFactory accesses themeData from scene automatically
     const betWidget = this.widgetFactory.createWidget({
         textArea: {
@@ -502,7 +502,7 @@ const balanceWidget = this.widgetFactory.createWidget({
     }
     // No buttons config - widget will only have textArea
     // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
-    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+    // Uses shared defaults: heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
     // WidgetFactory accesses themeData from scene automatically
 });
 ```
@@ -524,14 +524,14 @@ const widget = this.widgetFactory.createWidget({
         }
     }
     // Uses WidgetFactory defaults: paddingPercent = DEFAULT_PADDING_PERCENT (0.1 = 10%)
-    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
+    // Uses shared defaults: heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
     // WidgetFactory accesses themeData from scene automatically
 });
 ```
 
 ## Best Practices
 
-1. **Use shared defaults**: UI factories use shared defaults from `ui-defaults.js` for consistency across all UI elements
+1. **Use shared defaults**: UI factories use shared defaults from `GameConfig.ui` for consistency across all UI elements
 2. **Consistent sizing**: Use the same `heightPercent` for widgets and their buttons
 3. **Theme integration**: All factories (WidgetFactory, TextAreaFactory, ButtonFactory) access `themeData` from `scene.themeData` automatically - no need to pass it as a parameter
 4. **Default padding**: Use `WidgetFactory.DEFAULT_PADDING_PERCENT` (0.1 = 10%) as the default padding - only override if you need different spacing
@@ -553,7 +553,7 @@ Creates a new WidgetFactory instance.
 
 **Parameters:**
 - `scene` (Phaser.Scene): Phaser scene instance
-- `cornerRadius` (number, optional): Default corner radius. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3)
+- `cornerRadius` (number, optional): Default corner radius. Default: `GameConfig.ui.DEFAULT_CORNER_RADIUS` (0.3)
 
 #### `widgetFactory.createWidget(config)`
 

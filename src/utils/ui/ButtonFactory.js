@@ -31,7 +31,7 @@ import OnEvent from '../../scriptNodes/basics/OnEvent.js';
 import setThemeColor from '../../scriptNodes/theme/setThemeColor.js';
 import FontUtils from '../media/FontUtils.js';
 import ColorUtils from '../ui/ColorUtils.js';
-import { DEFAULT_HEIGHT_PERCENT, DEFAULT_CORNER_RADIUS } from './ui-defaults.js';
+import { GameConfig } from '../GameConfig.js';
 
 export default class ButtonFactory {
     // Prefab IDs for script nodes (used in scene file definitions)
@@ -156,8 +156,8 @@ export default class ButtonFactory {
             aspectRatio = 1.0,
             useNineSlice = false,
             startScale = 1.0,
-            heightPercent = DEFAULT_HEIGHT_PERCENT,
-            cornerRadius = DEFAULT_CORNER_RADIUS,
+            heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT,
+            cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS,
             position = { ...ButtonFactory.DEFAULT_POSITION },
             origin = { ...ButtonFactory.DEFAULT_ORIGIN },
             hitArea,
@@ -517,8 +517,8 @@ export default class ButtonFactory {
             label,
             buttonType,
             aspectRatio = 1.0,
-            heightPercent = DEFAULT_HEIGHT_PERCENT,
-            cornerRadius = DEFAULT_CORNER_RADIUS,
+            heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT,
+            cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS,
             position = { ...ButtonFactory.DEFAULT_POSITION },
             origin = { ...ButtonFactory.DEFAULT_ORIGIN },
             hitArea,

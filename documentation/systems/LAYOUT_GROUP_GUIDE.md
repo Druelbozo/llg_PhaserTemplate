@@ -283,7 +283,7 @@ import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
 import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
 
 create() {
-    // UI factories use shared defaults from src/utils/ui/ui-defaults.js
+    // UI factories use shared defaults from GameConfig.ui
     // DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
     // DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
 
@@ -454,7 +454,7 @@ betWidget.textArea.valueField.text = '10.00';
 
 1. **Use consistent heights**: Ensure all elements use the same `heightPercent` (via shared defaults) for consistent spacing
 2. **Height-based spacing**: Spacing is calculated from height, not width - this ensures visual consistency
-3. **Shared defaults**: Use `ui-defaults.js` for consistent sizing across all UI elements
+3. **Shared defaults**: Use `GameConfig.ui` for consistent sizing across all UI elements
 4. **Position after creation**: Layout group positions elements automatically - don't manually position elements before adding to layout
 5. **Single layout per group**: Don't add elements to multiple layout groups
 6. **Container management**: LayoutGroupFactory handles container hierarchy - don't manually move elements between containers
@@ -626,5 +626,5 @@ LayoutGroupFactory automatically extracts dimensions from different element type
 - [Button System](./BUTTON_SYSTEM_GUIDE.md) - How buttons are created and used in layouts
 - [Widget System](./WIDGET_SYSTEM_GUIDE.md) - How widgets are created and used in layouts
 - [TextArea System](./TEXTAREA_SYSTEM_GUIDE.md) - How textAreas are created and used in layouts
-- [UI Defaults](../src/utils/ui/ui-defaults.js) - Shared default values for UI factories
+- [Game Config](../src/utils/GameConfig.js) - Shared default values for UI factories and game configuration
 

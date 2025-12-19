@@ -104,8 +104,8 @@ Container (button container)
 - **Programmatic buttons** (default): Gradient backgrounds with rounded corners, tinted by theme
 - **9-slice buttons** (legacy): `Btn_Main` texture with theme script nodes
 - Supports `aspectRatio` for flexible sizing (1.0 = square, 2.0 = 2x wide, etc.)
-- Supports `heightPercent` for programmatic buttons (percentage of screen height, defaults to `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js`)
-- Supports `cornerRadius` for programmatic buttons (rounded corners, defaults to `DEFAULT_CORNER_RADIUS` from `ui-defaults.js`)
+- Supports `heightPercent` for programmatic buttons (percentage of screen height, defaults to `GameConfig.ui.DEFAULT_HEIGHT_PERCENT`)
+- Supports `cornerRadius` for programmatic buttons (rounded corners, defaults to `GameConfig.ui.DEFAULT_CORNER_RADIUS`)
 - Supports `iconScale` and `textScale` for content sizing (with static defaults)
 - Default `position` for LayoutGroupFactory use case
 - Phaser Editor compatible (can generate scene file definitions)
@@ -505,10 +505,10 @@ ButtonHelper.registerButtonsWithDefaults(
   - `2.0` = 2x wide
   - `3.0` = 3x wide
 - **`useNineSlice`** (boolean): Use 9-slice system (legacy). Default: `false` (programmatic)
-- **`heightPercent`** (number, optional): Button height as percentage of screen height (programmatic only). Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
+- **`heightPercent`** (number, optional): Button height as percentage of screen height (programmatic only). Default: `GameConfig.ui.DEFAULT_HEIGHT_PERCENT` (0.1 = 10%)
   - Example: `0.1` = 10% of screen height
   - Width is calculated as `height * aspectRatio`
-- **`cornerRadius`** (number, optional): Corner radius for programmatic buttons. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3 = 30% of height)
+- **`cornerRadius`** (number, optional): Corner radius for programmatic buttons. Default: `GameConfig.ui.DEFAULT_CORNER_RADIUS` (0.3 = 30% of height)
   - Multiplier (0-1): Percentage of button height (e.g., `0.3` = 30% of height)
   - Absolute (>1): Pixel value (e.g., `10` = 10 pixels)
 - **`startScale`** (number): Initial scale multiplier (9-slice only). Default: `1.0`
@@ -638,8 +638,8 @@ create() {
         verticalPosition: 'bottom',
         insetY: 20,
         buttonSpacingPercent: 0.1, // 10% of button height
-        // heightPercent: 0.1,      // Optional: override default (uses DEFAULT_HEIGHT_PERCENT if not specified)
-        // cornerRadius: 0.3,       // Optional: override default (uses DEFAULT_CORNER_RADIUS if not specified)
+        // heightPercent: 0.1,      // Optional: override default (uses GameConfig.ui.DEFAULT_HEIGHT_PERCENT if not specified)
+        // cornerRadius: 0.3,       // Optional: override default (uses GameConfig.ui.DEFAULT_CORNER_RADIUS if not specified)
         useNineSlice: false,        // Use programmatic buttons
         origin: { x: 0.5, y: 1.0 }, // Override default origin for bottom-center positioning
         // iconScale: 0.8,          // Optional: override default (uses DEFAULT_ICON_SCALE if not specified)

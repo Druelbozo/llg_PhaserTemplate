@@ -18,7 +18,7 @@
  */
 
 import FontUtils from '../media/FontUtils.js';
-import { DEFAULT_HEIGHT_PERCENT } from './ui-defaults.js';
+import { GameConfig } from '../GameConfig.js';
 
 export default class TextAreaFactory {
     // Vertical positioning constants (0 = top edge, 0.5 = center, 1 = bottom edge)
@@ -30,7 +30,7 @@ export default class TextAreaFactory {
      * @param {Object} config - TextArea configuration
      * @param {string} config.titleText - Title text (e.g., 'Bet:')
      * @param {string} config.valueText - Value text (e.g., '5.00')
-     * @param {number} [config.heightPercent] - Height as percentage of screen height (defaults to DEFAULT_HEIGHT_PERCENT = 0.1 = 10%)
+     * @param {number} [config.heightPercent] - Height as percentage of screen height (defaults to GameConfig.ui.DEFAULT_HEIGHT_PERCENT = 0.1 = 10%)
      * @param {number} [config.titleFontSizePercent=0.2] - Title font size as % of textArea height (default: 0.2 = 20%)
      * @param {number} [config.valueFontSizePercent=0.5] - Value font size as % of textArea height (default: 0.5 = 50%)
      * @param {number} [config.titleFieldPercentY] - Title field Y position (0 = top, 0.5 = center, 1 = bottom). Default: TextAreaFactory.TITLE_FIELD_PERCENT_Y
@@ -46,7 +46,7 @@ export default class TextAreaFactory {
         const {
             titleText = '',
             valueText = '',
-            heightPercent = DEFAULT_HEIGHT_PERCENT,
+            heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT,
             titleFontSizePercent = 0.2,
             valueFontSizePercent = 0.5,
             titleFieldPercentY = TextAreaFactory.TITLE_FIELD_PERCENT_Y,
