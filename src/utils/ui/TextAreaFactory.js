@@ -18,7 +18,7 @@
  */
 
 import FontUtils from '../media/FontUtils.js';
-import { GameConfig } from '../GameConfig.js';
+import { GameConfig } from '../game/GameConfig.js';
 
 export default class TextAreaFactory {
     // Vertical positioning constants (0 = top edge, 0.5 = center, 1 = bottom edge)

@@ -1,6 +1,6 @@
 import Level from "./scenes/Level.js";
 import Preload from "./scenes/Preload.js";
-import ResizeHandler from "./utils/game/ResizeHandler.js";
+import ResizeHandler from "./utils/ui/ResizeHandler.js";
 import ViewportHelper from "./utils/ui/ViewportHelper.js";
 
 window.addEventListener('load', function () {

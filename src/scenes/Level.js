@@ -15,8 +15,8 @@ import ButtonFactory from '../utils/ui/ButtonFactory.js';
 import WidgetFactory from '../services/ui/WidgetFactory.js';
 import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
 import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
-import { GameConfig } from '../utils/GameConfig.js';
-import GameStateManager from '../utils/GameStateManager.js';
+import { GameConfig } from '../utils/game/GameConfig.js';
+import GameStateManager from '../utils/game/GameStateManager.js';
 import { formatPenniesToDollars } from '../utils/ui/FormattingUtils.js';
 /* END-USER-IMPORTS */
 

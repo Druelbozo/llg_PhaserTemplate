@@ -24,7 +24,7 @@
 
 import TextAreaFactory from '../../utils/ui/TextAreaFactory.js';
 import ButtonFactory from '../../utils/ui/ButtonFactory.js';
-import { GameConfig } from '../../utils/GameConfig.js';
+import { GameConfig } from '../../utils/game/GameConfig.js';
 
 export default class WidgetFactory {
     // Default configuration constants (can be overridden in createWidget config)

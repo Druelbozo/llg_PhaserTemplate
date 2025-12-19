@@ -31,7 +31,7 @@ import OnEvent from '../../scriptNodes/basics/OnEvent.js';
 import setThemeColor from '../../scriptNodes/theme/setThemeColor.js';
 import FontUtils from '../media/FontUtils.js';
 import ColorUtils from '../ui/ColorUtils.js';
-import { GameConfig } from '../GameConfig.js';
+import { GameConfig } from '../game/GameConfig.js';
 
 export default class ButtonFactory {
     // Prefab IDs for script nodes (used in scene file definitions)
