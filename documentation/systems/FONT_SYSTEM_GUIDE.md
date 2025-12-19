@@ -79,7 +79,7 @@ The llg_PhaserTemplate project features a **comprehensive hybrid font system** t
 
 ## FontUtils.js - Core Utility
 
-**Location**: `src/utils/media/FontUtils.js`
+**Location**: `src/utils/fonts/FontUtils.js`
 
 The `FontUtils` class is a static utility that provides all font loading functionality. It's designed to be used by any component that needs to load fonts (Preload scene, ButtonFactory, etc.).
 

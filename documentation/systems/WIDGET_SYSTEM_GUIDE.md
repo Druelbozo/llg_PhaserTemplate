@@ -81,7 +81,7 @@ Container (widget container)
 
 ### WidgetFactory
 
-**Location**: `src/services/ui/WidgetFactory.js`
+**Location**: `src/utils/ui/factory/WidgetFactory.js`
 
 **Purpose**: Creates complete widgets with all layers styled by the theme system.
 
@@ -103,7 +103,7 @@ Container (widget container)
 
 ### TextAreaFactory
 
-**Location**: `src/utils/ui/TextAreaFactory.js`
+**Location**: `src/utils/ui/factory/TextAreaFactory.js`
 
 **Purpose**: Creates reusable text areas with title and value fields.
 
@@ -219,7 +219,7 @@ Theme styling is applied during widget creation:
 Create a WidgetFactory instance in your scene's `create()` method:
 
 ```javascript
-import WidgetFactory from '../services/ui/WidgetFactory.js';
+import WidgetFactory from '../utils/ui/factory/WidgetFactory.js';
 
 create() {
     // UI factories use shared defaults from GameConfig.ui
@@ -378,7 +378,7 @@ Where:
 From `src/scenes/Level.js`:
 
 ```javascript
-import WidgetFactory from '../services/ui/WidgetFactory.js';
+import WidgetFactory from '../utils/ui/factory/WidgetFactory.js';
 import ButtonManager from '../services/ui/ButtonManager.js';
 
 create() {
@@ -459,7 +459,7 @@ create() {
 TextAreas can be created independently (not just within widgets):
 
 ```javascript
-import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
+import TextAreaFactory from '../utils/ui/factory/TextAreaFactory.js';
 
 const textArea = TextAreaFactory.createTextArea(this, {
     titleText: 'Score:',

@@ -61,7 +61,7 @@ Container (textArea container)
 
 ### TextAreaFactory
 
-**Location**: `src/utils/ui/TextAreaFactory.js`
+**Location**: `src/utils/ui/factory/TextAreaFactory.js`
 
 **Purpose**: Creates reusable text areas with title and value fields, styled by the theme system.
 
@@ -145,7 +145,7 @@ Theme styling is applied during textArea creation:
 Use `TextAreaFactory.createTextArea()` to create a text area:
 
 ```javascript
-import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
+import TextAreaFactory from '../utils/ui/factory/TextAreaFactory.js';
 
 const textArea = TextAreaFactory.createTextArea(this, {
     titleText: 'Bet:',
@@ -305,7 +305,7 @@ const textArea = TextAreaFactory.createTextArea(this, {
 Create a textArea independently:
 
 ```javascript
-import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
+import TextAreaFactory from '../utils/ui/factory/TextAreaFactory.js';
 
 create() {
     const textArea = TextAreaFactory.createTextArea(this, {
@@ -330,7 +330,7 @@ create() {
 TextAreas are automatically created when using WidgetFactory:
 
 ```javascript
-import WidgetFactory from '../services/ui/WidgetFactory.js';
+import WidgetFactory from '../utils/ui/factory/WidgetFactory.js';
 
 const widget = this.widgetFactory.createWidget({
     widgetType: 'bet',

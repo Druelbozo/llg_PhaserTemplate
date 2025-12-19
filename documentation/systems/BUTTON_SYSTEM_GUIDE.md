@@ -95,7 +95,7 @@ Container (button container)
 
 ### ButtonFactory
 
-**Location**: `src/utils/ui/ButtonFactory.js`
+**Location**: `src/utils/ui/factory/ButtonFactory.js`
 
 **Purpose**: Creates the physical button structure with standardized components.
 
@@ -192,6 +192,7 @@ Create an array of button configurations:
 
 ```javascript
 import ButtonHelper from '../utils/ui/ButtonHelper.js';
+import ButtonFactory from '../utils/ui/factory/ButtonFactory.js';
 
 const buttonConfigs = [
     {

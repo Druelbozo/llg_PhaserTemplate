@@ -23,7 +23,7 @@
 
 import TextAreaFactory from './TextAreaFactory.js';
 import ButtonFactory from './ButtonFactory.js';
-import { GameConfig } from '../game/GameConfig.js';
+import { GameConfig } from '../../game/GameConfig.js';
 
 export default class WidgetFactory {
     // Default configuration constants (can be overridden in createWidget config)

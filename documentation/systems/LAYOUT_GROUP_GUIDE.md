@@ -69,7 +69,7 @@ Container (layoutGroup container)
 
 ### LayoutGroupFactory
 
-**Location**: `src/utils/ui/LayoutGroupFactory.js`
+**Location**: `src/utils/ui/factory/LayoutGroupFactory.js`
 
 **Purpose**: Creates layout groups that arrange UI elements with even spacing and flexible positioning.
 
@@ -126,8 +126,8 @@ LayoutGroupFactory automatically extracts dimensions from different element type
 Create the UI elements you want to arrange:
 
 ```javascript
-import ButtonFactory from '../utils/ui/ButtonFactory.js';
-import WidgetFactory from '../services/ui/WidgetFactory.js';
+import ButtonFactory from '../utils/ui/factory/ButtonFactory.js';
+import WidgetFactory from '../utils/ui/factory/WidgetFactory.js';
 
 // Create buttons
 const soundButtonResult = ButtonFactory.createButton(this, {
@@ -173,7 +173,7 @@ const betWidget = this.widgetFactory.createWidget({
 Use `LayoutGroupFactory.createLayoutGroup()` to arrange all elements:
 
 ```javascript
-import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
+import LayoutGroupFactory from '../utils/ui/factory/LayoutGroupFactory.js';
 
 const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
     soundButtonResult,
@@ -277,10 +277,10 @@ Elements are positioned within the layout container using their centers:
 From `src/scenes/Level.js`:
 
 ```javascript
-import ButtonFactory from '../utils/ui/ButtonFactory.js';
-import WidgetFactory from '../services/ui/WidgetFactory.js';
-import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
-import LayoutGroupFactory from '../utils/ui/LayoutGroupFactory.js';
+import ButtonFactory from '../utils/ui/factory/ButtonFactory.js';
+import WidgetFactory from '../utils/ui/factory/WidgetFactory.js';
+import TextAreaFactory from '../utils/ui/factory/TextAreaFactory.js';
+import LayoutGroupFactory from '../utils/ui/factory/LayoutGroupFactory.js';
 
 create() {
     // UI factories use shared defaults from GameConfig.ui
@@ -626,5 +626,5 @@ LayoutGroupFactory automatically extracts dimensions from different element type
 - [Button System](./BUTTON_SYSTEM_GUIDE.md) - How buttons are created and used in layouts
 - [Widget System](./WIDGET_SYSTEM_GUIDE.md) - How widgets are created and used in layouts
 - [TextArea System](./TEXTAREA_SYSTEM_GUIDE.md) - How textAreas are created and used in layouts
-- [Game Config](../src/utils/GameConfig.js) - Shared default values for UI factories and game configuration
+- [Game Config](../src/utils/game/GameConfig.js) - Shared default values for UI factories and game configuration
 

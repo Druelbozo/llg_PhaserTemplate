@@ -48,7 +48,7 @@ flowchart TD
 
 ### GameConfig
 
-**Location**: `src/utils/GameConfig.js`
+**Location**: `src/utils/game/GameConfig.js`
 
 **Purpose**: Centralized configuration utility for UI factories and game state.
 
@@ -77,7 +77,7 @@ export const GameConfig = {
 
 ### GameStateManager
 
-**Location**: `src/utils/GameStateManager.js`
+**Location**: `src/services/game/GameStateManager.js`
 
 **Purpose**: Manages game state (credits, balance, bet) with event-driven updates.
 
@@ -108,8 +108,8 @@ export const GameConfig = {
 ### Step 1: Import GameConfig and GameStateManager
 
 ```javascript
-import { GameConfig } from '../utils/GameConfig.js';
-import GameStateManager from '../utils/GameStateManager.js';
+import { GameConfig } from '../utils/game/GameConfig.js';
+import GameStateManager from '../services/game/GameStateManager.js';
 import { formatPenniesToDollars } from '../utils/ui/FormattingUtils.js';
 ```
 
@@ -234,8 +234,8 @@ updateBetButtonStates() {
 From `src/scenes/Level.js`:
 
 ```javascript
-import { GameConfig } from '../utils/GameConfig.js';
-import GameStateManager from '../utils/GameStateManager.js';
+import { GameConfig } from '../utils/game/GameConfig.js';
+import GameStateManager from '../services/game/GameStateManager.js';
 import { formatPenniesToDollars } from '../utils/ui/FormattingUtils.js';
 
 create() {
@@ -498,7 +498,7 @@ export const GameConfig = {
 #### Accessing Values
 
 ```javascript
-import { GameConfig } from '../utils/GameConfig.js';
+import { GameConfig } from '../utils/game/GameConfig.js';
 
 // Access UI defaults
 const heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT;
@@ -596,7 +596,7 @@ WidgetFactory uses `GameConfig.ui.DEFAULT_HEIGHT_PERCENT` and `GameConfig.ui.DEF
 
 ```javascript
 // In WidgetFactory.js
-import { GameConfig } from '../../utils/GameConfig.js';
+import { GameConfig } from '../../game/GameConfig.js';
 
 // Uses GameConfig.ui.DEFAULT_CORNER_RADIUS as default
 cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
@@ -608,7 +608,7 @@ TextAreaFactory uses `GameConfig.ui.DEFAULT_HEIGHT_PERCENT` as default:
 
 ```javascript
 // In TextAreaFactory.js
-import { GameConfig } from '../GameConfig.js';
+import { GameConfig } from '../../game/GameConfig.js';
 
 // Uses GameConfig.ui.DEFAULT_HEIGHT_PERCENT as default
 heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT

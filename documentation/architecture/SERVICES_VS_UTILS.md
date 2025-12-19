@@ -196,7 +196,7 @@ export default class ViewportHelper {
 - Pure functions (same input = same output)
 - Framework-agnostic (works with any viewport)
 
-#### ButtonFactory (`src/utils/ui/ButtonFactory.js`)
+#### ButtonFactory (`src/utils/ui/factory/ButtonFactory.js`)
 
 ```javascript
 export default class ButtonFactory {

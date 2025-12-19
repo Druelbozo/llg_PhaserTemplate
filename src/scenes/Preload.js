@@ -5,8 +5,8 @@
 
 /* START-USER-IMPORTS */
 import gameConfig from '../config/game-config.js';
-import WebFontFile from '../utils/ui/WebFontFile.js';
-import FontUtils from '../utils/media/FontUtils.js';
+import WebFontFile from '../utils/fonts/WebFontFile.js';
+import FontUtils from '../utils/fonts/FontUtils.js';
 /* END-USER-IMPORTS */
 
 export default class Preload extends Phaser.Scene {
