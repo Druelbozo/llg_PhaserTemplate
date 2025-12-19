@@ -42,7 +42,6 @@ export default class WidgetFactory {
      * @param {string} config.textArea.valueText - Value text
      * @param {number} [config.textArea.titleFontSizePercent=0.2] - Title font size as % of textArea height
      * @param {number} [config.textArea.valueFontSizePercent=0.5] - Value font size as % of textArea height
-     * @param {number} [config.textArea.verticalPositionPercent=0.0] - Vertical offset as % of textArea height
      * @param {Object} [config.buttons] - Button configuration
      * @param {Object} [config.buttons.left] - Left button config {text, onClick}
      * @param {Object} [config.buttons.right] - Right button config {text, onClick}
@@ -83,10 +82,10 @@ export default class WidgetFactory {
         widget.setVisible(false); // Hide until positioned
 
         // Create textArea first (needed for width calculation)
+        // TextAreaFactory accesses themeData from scene directly (consistent with ButtonFactory)
         const textArea = TextAreaFactory.createTextArea(this.scene, {
             ...textAreaConfig,
-            heightPercent: heightPercent,
-            themeData: themeData
+            heightPercent: heightPercent
         });
 
         if (!textArea) {

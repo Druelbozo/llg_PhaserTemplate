@@ -202,12 +202,12 @@ Theme files define widget styling in multiple sections:
 
 Theme styling is applied during widget creation:
 
-1. **TextArea creation**: Theme colors and fonts applied immediately
-2. **Button creation**: Theme colors applied via ButtonFactory (programmatic buttons tint directly)
-3. **Fill layer creation**: Theme color and alpha applied to Graphics fillStyle()
-4. **Stroke layer creation**: Theme color, alpha, and width applied to Graphics lineStyle()
+1. **TextArea creation**: Theme colors and fonts applied immediately (TextAreaFactory accesses `scene.themeData` automatically)
+2. **Button creation**: Theme colors applied via ButtonFactory (programmatic buttons tint directly, accesses `scene.themeData` automatically)
+3. **Fill layer creation**: Theme color and alpha applied to Graphics fillStyle() (WidgetFactory uses `themeData` parameter)
+4. **Stroke layer creation**: Theme color, alpha, and width applied to Graphics lineStyle() (WidgetFactory uses `themeData` parameter)
 
-**Important**: All theme styling happens during creation - no script nodes or events needed.
+**Important**: All theme styling happens during creation - no script nodes or events needed. WidgetFactory requires `themeData` parameter for fill/stroke layers, while TextAreaFactory and ButtonFactory access it from `scene.themeData` automatically.
 
 ## Complete Workflow
 
@@ -239,8 +239,7 @@ const betWidget = this.widgetFactory.createWidget({
         titleText: 'Bet:',
         valueText: '5.00',
         titleFontSizePercent: 0.2,  // 20% of textArea height
-        valueFontSizePercent: 0.5,   // 50% of textArea height
-        verticalPositionPercent: 0.0 // Centered vertically
+        valueFontSizePercent: 0.5   // 50% of textArea height
     },
     buttons: {
         left: {
@@ -332,9 +331,10 @@ if (betWidget && this.themeData) {
 #### TextArea Configuration (within `textArea` object)
 - **`titleText`** (string): Title text (e.g., 'Bet:')
 - **`valueText`** (string): Value text (e.g., '5.00')
-- **`titleFontSizePercent`** (number): Title font size as % of textArea height. Default: `0.2` (20%)
-- **`valueFontSizePercent`** (number): Value font size as % of textArea height. Default: `0.5` (50%)
-- **`verticalPositionPercent`** (number): Vertical offset as % of textArea height. Default: `0.0` (centered)
+- **`titleFontSizePercent`** (number, optional): Title font size as % of textArea height. Default: `0.2` (20%)
+- **`valueFontSizePercent`** (number, optional): Value font size as % of textArea height. Default: `0.5` (50%)
+
+**Note**: `titleFontSizePercent` and `valueFontSizePercent` are optional and use TextAreaFactory defaults. You can omit them to use the defaults.
 
 ### TextAreaFactory Configuration
 
@@ -347,7 +347,6 @@ if (betWidget && this.themeData) {
 - **`valueText`** (string): Value text. Default: `''`
 - **`titleFontSizePercent`** (number): Title font size as % of textArea height. Default: `0.2` (20%)
 - **`valueFontSizePercent`** (number): Value font size as % of textArea height. Default: `0.5` (50%)
-- **`verticalPositionPercent`** (number): Vertical offset as % of textArea height. Default: `0.0` (centered)
 
 ## Auto-Sizing Width Calculation
 
@@ -398,8 +397,7 @@ create() {
             titleText: 'Bet:',
             valueText: '5.00',
             titleFontSizePercent: 0.2,
-            valueFontSizePercent: 0.5,
-            verticalPositionPercent: 0.0
+            valueFontSizePercent: 0.5
         },
         buttons: {
             left: {
@@ -466,9 +464,8 @@ const textArea = TextAreaFactory.createTextArea(this, {
     valueText: '1,234',
     heightPercent: 0.08,  // 8% of screen height
     titleFontSizePercent: 0.2,
-    valueFontSizePercent: 0.5,
-    verticalPositionPercent: 0.0,
-    themeData: this.themeData
+    valueFontSizePercent: 0.5
+    // themeData is accessed from scene.themeData automatically (consistent with ButtonFactory)
 });
 
 // Position textArea
@@ -536,7 +533,7 @@ const widget = this.widgetFactory.createWidget({
 
 1. **Use shared defaults**: UI factories use shared defaults from `ui-defaults.js` for consistency across all UI elements
 2. **Consistent sizing**: Use the same `heightPercent` for widgets and their buttons
-3. **Theme integration**: Always pass `themeData` to ensure proper styling
+3. **Theme integration**: WidgetFactory requires `themeData` for fill/stroke styling. TextAreaFactory (used within widgets) accesses `themeData` from `scene.themeData` automatically (consistent with ButtonFactory)
 4. **Register buttons**: Always register widget buttons with ButtonManager for interaction management
 5. **Position after creation**: Set widget position and visibility after creation
 6. **Use paddingPercent**: Control spacing via `paddingPercent` rather than hardcoded pixel values

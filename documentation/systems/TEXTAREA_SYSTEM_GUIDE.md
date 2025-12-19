@@ -154,8 +154,8 @@ const textArea = TextAreaFactory.createTextArea(this, {
     titleFontSizePercent: 0.2,       // 20% of textArea height
     valueFontSizePercent: 0.5,        // 50% of textArea height
     titleFieldPercentY: 0.2,         // 20% from top (or use TextAreaFactory.TITLE_FIELD_PERCENT_Y)
-    valueFieldPercentY: 0.6,         // 60% from top (or use TextAreaFactory.VALUE_FIELD_PERCENT_Y)
-    themeData: this.themeData
+    valueFieldPercentY: 0.6          // 60% from top (or use TextAreaFactory.VALUE_FIELD_PERCENT_Y)
+    // themeData is accessed from scene.themeData directly (consistent with ButtonFactory)
 });
 ```
 
@@ -188,7 +188,7 @@ textArea.titleField.text = 'Balance:';
 ### TextAreaFactory Configuration
 
 #### Required Parameters
-- **`themeData`** (Object): Theme data object for styling
+- None (themeData is accessed from `scene.themeData` directly, consistent with ButtonFactory)
 
 #### Optional Parameters
 - **`heightPercent`** (number): Height as percentage of screen height. Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
@@ -293,8 +293,8 @@ const textArea = TextAreaFactory.createTextArea(this, {
     valueText: '5.00',
     heightPercent: 0.1,
     titleFieldPercentY: 0.1,  // Override: 10% from top
-    valueFieldPercentY: 0.8,  // Override: 80% from top
-    themeData: this.themeData
+    valueFieldPercentY: 0.8   // Override: 80% from top
+    // themeData is accessed from scene.themeData automatically
 });
 ```
 
@@ -313,9 +313,9 @@ create() {
         valueText: '1,234',
         heightPercent: 0.08,  // 8% of screen height
         titleFontSizePercent: 0.2,
-        valueFontSizePercent: 0.5,
+        valueFontSizePercent: 0.5
         // Uses default titleFieldPercentY and valueFieldPercentY from TextAreaFactory constants
-        themeData: this.themeData
+        // themeData is accessed from scene.themeData automatically
     });
 
     // Position textArea
@@ -340,9 +340,9 @@ const widget = this.widgetFactory.createWidget({
         titleFontSizePercent: 0.2,
         valueFontSizePercent: 0.5,
         // Uses default titleFieldPercentY and valueFieldPercentY from TextAreaFactory constants
-    },
+    }
     // ... other widget config
-    themeData: this.themeData
+    // Note: WidgetFactory requires themeData, but TextAreaFactory accesses it from scene automatically
 });
 
 // Access textArea from widget result
@@ -374,8 +374,8 @@ const textArea = TextAreaFactory.createTextArea(this, {
     valueText: '5',
     heightPercent: 0.1,
     titleFontSizePercent: 0.15,  // Smaller title (15% of height)
-    valueFontSizePercent: 0.6,   // Larger value (60% of height)
-    themeData: this.themeData
+    valueFontSizePercent: 0.6    // Larger value (60% of height)
+    // themeData is accessed from scene.themeData automatically
 });
 ```
 
@@ -389,8 +389,8 @@ Access text fields directly for custom styling:
 const textArea = TextAreaFactory.createTextArea(this, {
     titleText: 'Bet:',
     valueText: '5.00',
-    heightPercent: 0.1,
-    themeData: this.themeData
+    heightPercent: 0.1
+    // themeData is accessed from scene.themeData automatically
 });
 
 // Apply custom styles after creation
@@ -409,8 +409,8 @@ const smallTextArea = TextAreaFactory.createTextArea(this, {
     valueText: '100',
     heightPercent: 0.05,  // 5% of screen
     titleFontSizePercent: 0.2,
-    valueFontSizePercent: 0.5,
-    themeData: this.themeData
+    valueFontSizePercent: 0.5
+    // themeData is accessed from scene.themeData automatically
 });
 // Title: 19.2px, Value: 48px (on 1920px screen)
 
@@ -420,8 +420,8 @@ const largeTextArea = TextAreaFactory.createTextArea(this, {
     valueText: '100',
     heightPercent: 0.15,  // 15% of screen
     titleFontSizePercent: 0.2,
-    valueFontSizePercent: 0.5,
-    themeData: this.themeData
+    valueFontSizePercent: 0.5
+    // themeData is accessed from scene.themeData automatically
 });
 // Title: 57.6px, Value: 144px (on 1920px screen)
 ```
@@ -441,8 +441,8 @@ const textArea = TextAreaFactory.createTextArea(this, {
     valueText: '5.00',
     heightPercent: 0.1,
     titleFieldPercentY: 0.15,  // 15% from top (higher)
-    valueFieldPercentY: 0.7,     // 70% from top (lower)
-    themeData: this.themeData
+    valueFieldPercentY: 0.7     // 70% from top (lower)
+    // themeData is accessed from scene.themeData automatically
 });
 
 // Position both fields closer together
@@ -451,8 +451,8 @@ const textArea2 = TextAreaFactory.createTextArea(this, {
     valueText: '$1,000',
     heightPercent: 0.1,
     titleFieldPercentY: 0.4,  // 40% from top
-    valueFieldPercentY: 0.6,   // 60% from top
-    themeData: this.themeData
+    valueFieldPercentY: 0.6   // 60% from top
+    // themeData is accessed from scene.themeData automatically
 });
 ```
 
@@ -460,7 +460,7 @@ const textArea2 = TextAreaFactory.createTextArea(this, {
 
 1. **Use percentage-based sizing**: Always use `heightPercent` for responsive textAreas
 2. **Consistent font sizing**: Use the same `titleFontSizePercent` and `valueFontSizePercent` across similar textAreas
-3. **Theme integration**: Always pass `themeData` to ensure proper styling
+3. **Theme integration**: TextAreaFactory accesses `themeData` from `scene.themeData` automatically (consistent with ButtonFactory)
 4. **Dynamic updates**: Update text values by modifying `textArea.valueField.text` directly
 5. **Width calculation**: Let TextAreaFactory calculate width automatically based on content
 6. **Font fallback**: Trust `FontUtils.getSafeFontFamilySync()` to handle font loading
@@ -487,7 +487,8 @@ Creates a text area with title and value fields.
   - `valueFontSizePercent` (number, optional): Value font size as % of textArea height. Default: `0.5`
   - `titleFieldPercentY` (number, optional): Title field Y position (0 = top, 0.5 = center, 1 = bottom). Default: `TextAreaFactory.TITLE_FIELD_PERCENT_Y` (0.2)
   - `valueFieldPercentY` (number, optional): Value field Y position (0 = top, 0.5 = center, 1 = bottom). Default: `TextAreaFactory.VALUE_FIELD_PERCENT_Y` (0.6)
-  - `themeData` (Object, required): Theme data object for styling
+
+**Note**: `themeData` is accessed from `scene.themeData` directly (consistent with ButtonFactory), so it doesn't need to be passed as a parameter.
 
 **Returns:** `{container, titleField, valueField, width, height}`
 - `container` (Phaser.GameObjects.Container): Container holding both text fields

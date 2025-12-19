@@ -35,7 +35,6 @@ export default class TextAreaFactory {
      * @param {number} [config.valueFontSizePercent=0.5] - Value font size as % of textArea height (default: 0.5 = 50%)
      * @param {number} [config.titleFieldPercentY] - Title field Y position (0 = top, 0.5 = center, 1 = bottom). Default: TextAreaFactory.TITLE_FIELD_PERCENT_Y
      * @param {number} [config.valueFieldPercentY] - Value field Y position (0 = top, 0.5 = center, 1 = bottom). Default: TextAreaFactory.VALUE_FIELD_PERCENT_Y
-     * @param {Object} config.themeData - Theme data object for styling
      * @returns {Object} Object with {container, titleField, valueField, width, height}
      */
     static createTextArea(scene, config) {
@@ -51,14 +50,16 @@ export default class TextAreaFactory {
             titleFontSizePercent = 0.2,
             valueFontSizePercent = 0.5,
             titleFieldPercentY = TextAreaFactory.TITLE_FIELD_PERCENT_Y,
-            valueFieldPercentY = TextAreaFactory.VALUE_FIELD_PERCENT_Y,
-            themeData
+            valueFieldPercentY = TextAreaFactory.VALUE_FIELD_PERCENT_Y
         } = config;
+
+        // Access themeData from scene (consistent with ButtonFactory)
+        const themeData = scene.themeData;
 
         // Calculate textArea height
         const textAreaHeight = scene.scale.height * heightPercent;
 
-        // Get theme styling for title and value
+        // Get theme styling for title and value (from scene.themeData, consistent with ButtonFactory)
         const titleTheme = themeData?.textAreas?.title || {};
         const valueTheme = themeData?.textAreas?.value || {};
 

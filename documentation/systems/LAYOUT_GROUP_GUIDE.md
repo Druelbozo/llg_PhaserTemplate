@@ -318,8 +318,7 @@ create() {
             titleText: 'Bet:',
             valueText: '5.00',
             titleFontSizePercent: 0.2,
-            valueFontSizePercent: 0.5,
-            verticalPositionPercent: 0.0
+            valueFontSizePercent: 0.5
         },
         buttons: {
             left: { text: '-', onClick: () => {} },
@@ -330,10 +329,10 @@ create() {
     });
 
     // Create balance textArea
+    // TextAreaFactory accesses themeData from scene.themeData automatically (consistent with ButtonFactory)
     const balanceTextArea = TextAreaFactory.createTextArea(this, {
         titleText: 'Balance:',
-        valueText: '2000.00',
-        themeData: this.themeData
+        valueText: '2000.00'
     });
 
     // Create layout group with all elements (buttons + widget + textArea)
