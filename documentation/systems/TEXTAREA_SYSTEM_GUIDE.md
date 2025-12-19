@@ -150,7 +150,7 @@ import TextAreaFactory from '../utils/ui/TextAreaFactory.js';
 const textArea = TextAreaFactory.createTextArea(this, {
     titleText: 'Bet:',
     valueText: '5.00',
-    heightPercent: 0.1,              // 10% of screen height
+    // Uses shared default: heightPercent = DEFAULT_HEIGHT_PERCENT (0.1 = 10% of screen height)
     titleFontSizePercent: 0.2,       // 20% of textArea height
     valueFontSizePercent: 0.5,        // 50% of textArea height
     titleFieldPercentY: 0.2,         // 20% from top (or use TextAreaFactory.TITLE_FIELD_PERCENT_Y)
@@ -188,10 +188,11 @@ textArea.titleField.text = 'Balance:';
 ### TextAreaFactory Configuration
 
 #### Required Parameters
-- **`heightPercent`** (number): Height as percentage of screen height (e.g., `0.1` = 10%)
 - **`themeData`** (Object): Theme data object for styling
 
 #### Optional Parameters
+- **`heightPercent`** (number): Height as percentage of screen height. Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
+  - Example: `0.1` = 10% of screen height
 - **`titleText`** (string): Title text (e.g., 'Bet:'). Default: `''`
 - **`valueText`** (string): Value text (e.g., '5.00'). Default: `''`
 - **`titleFontSizePercent`** (number): Title font size as % of textArea height. Default: `0.2` (20%)
@@ -481,7 +482,7 @@ Creates a text area with title and value fields.
 - `config` (Object): TextArea configuration object
   - `titleText` (string, optional): Title text. Default: `''`
   - `valueText` (string, optional): Value text. Default: `''`
-  - `heightPercent` (number, required): Height as percentage of screen height
+  - `heightPercent` (number, optional): Height as percentage of screen height. Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
   - `titleFontSizePercent` (number, optional): Title font size as % of textArea height. Default: `0.2`
   - `valueFontSizePercent` (number, optional): Value font size as % of textArea height. Default: `0.5`
   - `titleFieldPercentY` (number, optional): Title field Y position (0 = top, 0.5 = center, 1 = bottom). Default: `TextAreaFactory.TITLE_FIELD_PERCENT_Y` (0.2)

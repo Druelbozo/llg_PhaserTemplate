@@ -104,10 +104,17 @@ Container (button container)
 - **Programmatic buttons** (default): Gradient backgrounds with rounded corners, tinted by theme
 - **9-slice buttons** (legacy): `Btn_Main` texture with theme script nodes
 - Supports `aspectRatio` for flexible sizing (1.0 = square, 2.0 = 2x wide, etc.)
-- Supports `heightPercent` for programmatic buttons (percentage of screen height)
-- Supports `cornerRadius` for programmatic buttons (rounded corners)
-- Supports `iconScale` and `textScale` for content sizing
+- Supports `heightPercent` for programmatic buttons (percentage of screen height, defaults to `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js`)
+- Supports `cornerRadius` for programmatic buttons (rounded corners, defaults to `DEFAULT_CORNER_RADIUS` from `ui-defaults.js`)
+- Supports `iconScale` and `textScale` for content sizing (with static defaults)
+- Default `position` for LayoutGroupFactory use case
 - Phaser Editor compatible (can generate scene file definitions)
+
+**Static Constants** (configurable defaults):
+- `DEFAULT_ORIGIN` = `{ x: 0.5, y: 0.5 }` - Default origin point
+- `DEFAULT_ICON_SCALE` = `0.8` - Default icon scale factor
+- `DEFAULT_TEXT_SCALE` = `0.5` - Default text scale factor
+- `DEFAULT_POSITION` = `{ x: 0, y: 0 }` - Default position (for LayoutGroupFactory)
 
 **Main Method**: `createButton(scene, config)`
 
@@ -498,26 +505,26 @@ ButtonHelper.registerButtonsWithDefaults(
   - `2.0` = 2x wide
   - `3.0` = 3x wide
 - **`useNineSlice`** (boolean): Use 9-slice system (legacy). Default: `false` (programmatic)
-- **`heightPercent`** (number): Button height as percentage of screen height (programmatic only). Default: `0.1` (10%)
+- **`heightPercent`** (number, optional): Button height as percentage of screen height (programmatic only). Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
   - Example: `0.1` = 10% of screen height
   - Width is calculated as `height * aspectRatio`
-- **`cornerRadius`** (number): Corner radius for programmatic buttons. Default: `0.125`
-  - Multiplier (0-1): Percentage of button height (e.g., `0.125` = 12.5% of height)
+- **`cornerRadius`** (number, optional): Corner radius for programmatic buttons. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3 = 30% of height)
+  - Multiplier (0-1): Percentage of button height (e.g., `0.3` = 30% of height)
   - Absolute (>1): Pixel value (e.g., `10` = 10 pixels)
 - **`startScale`** (number): Initial scale multiplier (9-slice only). Default: `1.0`
   - Note: Programmatic buttons always use scale 1.0, use `heightPercent` instead
-- **`position`** (object): Position `{x, y}` relative to parent. Default: `{x: 0, y: 0}`
-- **`origin`** (object): Origin point `{x, y}`. Default: `{x: 0.5, y: 0.5}` (center)
+- **`position`** (object, optional): Position `{x, y}` relative to parent. Default: `ButtonFactory.DEFAULT_POSITION` = `{x: 0, y: 0}`
+- **`origin`** (object, optional): Origin point `{x, y}`. Default: `ButtonFactory.DEFAULT_ORIGIN` = `{x: 0.5, y: 0.5}` (center)
 
 #### Icon Button Options
 - **`icon`** (string): Texture key for icon image (required for icon buttons)
-- **`iconScale`** (number): Icon scale factor relative to button size. Default: `0.8`
+- **`iconScale`** (number, optional): Icon scale factor relative to button size. Default: `ButtonFactory.DEFAULT_ICON_SCALE` = `0.8`
   - Example: `0.8` = icon is 80% of button size
 - **`iconLabel`** (string): Label for icon (stores reference on scene for CLASS scope)
 
 #### Text Button Options
 - **`text`** (string): Text content (required for text buttons)
-- **`textScale`** (number): Text scale factor relative to button height. Default: calculated based on `aspectRatio`
+- **`textScale`** (number, optional): Text scale factor relative to button height. Default: `ButtonFactory.DEFAULT_TEXT_SCALE` = `0.5`
   - Example: `0.5` = font size is 50% of button height
 - **`textStyle`** (object): Custom Phaser TextStyle options
 - **`secondaryText`** (string): Optional second line of text
@@ -583,6 +590,7 @@ create() {
     this.buttonManager = new ButtonManager(this);
 
     // 2. Define button configurations
+    // Uses ButtonFactory defaults: heightPercent, cornerRadius, position, origin, iconScale, textScale
     const buttonConfigs = [
         {
             label: 'soundButton',
@@ -623,17 +631,19 @@ create() {
     };
 
     // 4. Create all buttons with relative positioning
+    // heightPercent, cornerRadius, position, origin, iconScale, textScale use ButtonFactory defaults
+    // Can be overridden here if needed
     const buttonResults = ButtonHelper.createButtonLayout(this, buttonConfigs, {
         anchor: 'center',
         verticalPosition: 'bottom',
         insetY: 20,
         buttonSpacingPercent: 0.1, // 10% of button height
-        heightPercent: 0.1,        // 10% of screen height (programmatic)
-        cornerRadius: 0.125,        // 12.5% of height (programmatic)
+        // heightPercent: 0.1,      // Optional: override default (uses DEFAULT_HEIGHT_PERCENT if not specified)
+        // cornerRadius: 0.3,       // Optional: override default (uses DEFAULT_CORNER_RADIUS if not specified)
         useNineSlice: false,        // Use programmatic buttons
-        origin: { x: 0.5, y: 1.0 },
-        iconScale: 0.8,             // Icon scale
-        textScale: 0.5              // Text scale
+        origin: { x: 0.5, y: 1.0 }, // Override default origin for bottom-center positioning
+        // iconScale: 0.8,          // Optional: override default (uses DEFAULT_ICON_SCALE if not specified)
+        // textScale: 0.5           // Optional: override default (uses DEFAULT_TEXT_SCALE if not specified)
     });
 
     // 5. Store button references if needed

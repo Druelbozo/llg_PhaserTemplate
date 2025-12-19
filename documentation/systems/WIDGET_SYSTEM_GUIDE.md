@@ -219,12 +219,12 @@ Create a WidgetFactory instance in your scene's `create()` method:
 import WidgetFactory from '../services/ui/WidgetFactory.js';
 
 create() {
-    // Global constants for consistent sizing
-    const GLOBAL_CORNER_RADIUS = 0.3;
-    const GLOBAL_HEIGHT_PERCENT = 0.1;
+    // UI factories use shared defaults from src/utils/ui/ui-defaults.js
+    // DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
+    // DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
 
-    // Create WidgetFactory instance
-    this.widgetFactory = new WidgetFactory(this, GLOBAL_CORNER_RADIUS);
+    // Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from ui-defaults.js)
+    this.widgetFactory = new WidgetFactory(this);
 }
 ```
 
@@ -259,8 +259,7 @@ const betWidget = this.widgetFactory.createWidget({
         }
     },
     paddingPercent: 0.1,        // 10% of widget height
-    cornerRadius: GLOBAL_CORNER_RADIUS,
-    heightPercent: GLOBAL_HEIGHT_PERCENT,
+    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
     themeData: this.themeData
 });
 ```
@@ -316,14 +315,15 @@ if (betWidget && this.themeData) {
 
 #### Required Parameters
 - **`textArea`** (Object): TextArea configuration (see TextAreaFactory)
-- **`heightPercent`** (number): Widget height as percentage of screen height (e.g., `0.1` = 10%)
-- **`cornerRadius`** (number): Corner radius for all layers
-  - Multiplier (0-1): Percentage of widget height (e.g., `0.3` = 30% of height)
-  - Absolute (>1): Pixel value (e.g., `10` = 10 pixels)
 - **`themeData`** (Object): Theme data object for styling
 
 #### Optional Parameters
 - **`widgetType`** (string): Widget identifier (e.g., 'bet', 'balance'). Default: `'widget'`
+- **`heightPercent`** (number): Widget height as percentage of screen height. Default: `DEFAULT_HEIGHT_PERCENT` from `ui-defaults.js` (0.1 = 10%)
+  - Example: `0.1` = 10% of screen height
+- **`cornerRadius`** (number): Corner radius for all layers. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3 = 30% of height)
+  - Multiplier (0-1): Percentage of widget height (e.g., `0.3` = 30% of height)
+  - Absolute (>1): Pixel value (e.g., `10` = 10 pixels)
 - **`buttons`** (Object): Button configuration
   - **`left`** (Object): Left button config `{text, onClick}`
   - **`right`** (Object): Right button config `{text, onClick}`
@@ -380,17 +380,18 @@ import WidgetFactory from '../services/ui/WidgetFactory.js';
 import ButtonManager from '../services/ui/ButtonManager.js';
 
 create() {
-    // Global constants for consistent sizing
-    const GLOBAL_CORNER_RADIUS = 0.3;
-    const GLOBAL_HEIGHT_PERCENT = 0.1;
+    // UI factories use shared defaults from src/utils/ui/ui-defaults.js
+    // DEFAULT_HEIGHT_PERCENT = 0.1 (10% of screen height)
+    // DEFAULT_CORNER_RADIUS = 0.3 (30% of height)
 
     // Initialize ButtonManager
     this.buttonManager = new ButtonManager(this);
 
-    // Create WidgetFactory instance
-    this.widgetFactory = new WidgetFactory(this, GLOBAL_CORNER_RADIUS);
+    // Create WidgetFactory instance (uses DEFAULT_CORNER_RADIUS from ui-defaults.js)
+    this.widgetFactory = new WidgetFactory(this);
 
     // Create bet widget
+    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
     const betWidget = this.widgetFactory.createWidget({
         widgetType: 'bet',
         textArea: {
@@ -417,8 +418,6 @@ create() {
             }
         },
         paddingPercent: 0.1,
-        cornerRadius: GLOBAL_CORNER_RADIUS,
-        heightPercent: GLOBAL_HEIGHT_PERCENT,
         themeData: this.themeData
     });
 
@@ -505,8 +504,7 @@ const balanceWidget = this.widgetFactory.createWidget({
     },
     // No buttons config - widget will only have textArea
     paddingPercent: 0.1,
-    cornerRadius: GLOBAL_CORNER_RADIUS,
-    heightPercent: GLOBAL_HEIGHT_PERCENT,
+    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
     themeData: this.themeData
 });
 ```
@@ -529,15 +527,14 @@ const widget = this.widgetFactory.createWidget({
         }
     },
     paddingPercent: 0.1,
-    cornerRadius: GLOBAL_CORNER_RADIUS,
-    heightPercent: GLOBAL_HEIGHT_PERCENT,
+    // Uses shared defaults: heightPercent = DEFAULT_HEIGHT_PERCENT, cornerRadius = DEFAULT_CORNER_RADIUS
     themeData: this.themeData
 });
 ```
 
 ## Best Practices
 
-1. **Use global constants**: Define `GLOBAL_CORNER_RADIUS` and `GLOBAL_HEIGHT_PERCENT` for consistency across all UI elements
+1. **Use shared defaults**: UI factories use shared defaults from `ui-defaults.js` for consistency across all UI elements
 2. **Consistent sizing**: Use the same `heightPercent` for widgets and their buttons
 3. **Theme integration**: Always pass `themeData` to ensure proper styling
 4. **Register buttons**: Always register widget buttons with ButtonManager for interaction management
@@ -558,7 +555,7 @@ Creates a new WidgetFactory instance.
 
 **Parameters:**
 - `scene` (Phaser.Scene): Phaser scene instance
-- `cornerRadius` (number, optional): Default corner radius. Default: `0.3`
+- `cornerRadius` (number, optional): Default corner radius. Default: `DEFAULT_CORNER_RADIUS` from `ui-defaults.js` (0.3)
 
 #### `widgetFactory.createWidget(config)`
 
