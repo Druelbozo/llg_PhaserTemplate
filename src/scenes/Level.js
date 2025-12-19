@@ -252,12 +252,20 @@ export default class Level extends Phaser.Scene {
 			betWidget.widget.setVisible(true);
 		}
 
-		// Create layout group with all elements (buttons + widget)
+		// Create balance textArea
+		const balanceTextArea = TextAreaFactory.createTextArea(this, {
+			titleText: 'Balance:',
+			valueText: '2000.00',
+			themeData: this.themeData
+		});
+
+		// Create layout group with all elements (buttons + widget + textArea)
 		const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
 			soundButtonResult,
 			infoButtonResult,
 			dealButtonResult,
-			betWidget
+			betWidget,
+			balanceTextArea
 		], {
 			anchor: 'center',
 			verticalPosition: 'bottom',
