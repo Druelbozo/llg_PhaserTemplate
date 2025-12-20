@@ -10,7 +10,7 @@ import StateManager from "../prefabs/game/StateManager.js";
 /* START-USER-IMPORTS */
 import BackgroundScalingService from '../services/ui/BackgroundScalingService.js';
 import ButtonManager from '../services/ui/ButtonManager.js';
-import ButtonHelper from '../utils/ui/ButtonHelper.js';
+import ButtonHelper from '../utils/ui/factory/ButtonHelper.js';
 import ButtonFactory from '../utils/ui/factory/ButtonFactory.js';
 import WidgetFactory from '../utils/ui/factory/WidgetFactory.js';
 import TextAreaFactory from '../utils/ui/factory/TextAreaFactory.js';

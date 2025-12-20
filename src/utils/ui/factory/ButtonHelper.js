@@ -5,7 +5,7 @@
  * with ButtonFactory and ButtonManager.
  */
 
-import ButtonFactory from './factory/ButtonFactory.js';
+import ButtonFactory from './ButtonFactory.js';
 
 export default class ButtonHelper {
     /**

@@ -124,7 +124,7 @@ Container (button container)
 
 ### ButtonHelper
 
-**Location**: `src/utils/ui/ButtonHelper.js`
+**Location**: `src/utils/ui/factory/ButtonHelper.js`
 
 **Purpose**: Simplifies button creation workflows and reduces repetitive code.
 
@@ -191,7 +191,7 @@ create() {
 Create an array of button configurations:
 
 ```javascript
-import ButtonHelper from '../utils/ui/ButtonHelper.js';
+import ButtonHelper from '../utils/ui/factory/ButtonHelper.js';
 import ButtonFactory from '../utils/ui/factory/ButtonFactory.js';
 
 const buttonConfigs = [
@@ -584,7 +584,7 @@ From `src/scenes/Level.js`:
 
 ```javascript
 import ButtonManager from '../services/ui/ButtonManager.js';
-import ButtonHelper from '../utils/ui/ButtonHelper.js';
+import ButtonHelper from '../utils/ui/factory/ButtonHelper.js';
 
 create() {
     // 1. Initialize ButtonManager
