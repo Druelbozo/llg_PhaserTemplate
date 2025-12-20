@@ -139,6 +139,31 @@ export default class Level extends Phaser.Scene {
 		// Initialize ButtonManager for button interactions
 		this.buttonManager = new ButtonManager(this);
 
+		// Create background and setup scaling
+		this.customCreate();
+
+		// Ensure theme data is available (fallback to Preload scene if not set)
+		if (!this.themeData) {
+			const preloadScene = this.scene.get('Preload');
+			if (preloadScene && preloadScene.themeData) {
+				this.themeData = preloadScene.themeData;
+			}
+		}
+
+		// Create all UI elements using factories
+		this.uiCreate();
+
+		this.dino.on("pointerdown", () => {
+
+			this.welcome.text = "Hello, World!";
+		});
+	}
+
+	/**
+	 * Create background and setup scaling service
+	 * Separates background creation logic from scene initialization
+	 */
+	customCreate() {
 		// Load and scale background if available
 		// Check if background already exists from scene file first
 		if (!this.background && this.textures.exists('background')) {
@@ -157,15 +182,13 @@ export default class Level extends Phaser.Scene {
 			this.backgroundScalingService = new BackgroundScalingService(this);
 			this.backgroundScalingService.startAutoScaling(this.background);
 		}
+	}
 
-		// Ensure theme data is available (fallback to Preload scene if not set)
-		if (!this.themeData) {
-			const preloadScene = this.scene.get('Preload');
-			if (preloadScene && preloadScene.themeData) {
-				this.themeData = preloadScene.themeData;
-			}
-		}
-
+	/**
+	 * Create all UI elements using factory methods
+	 * Separates UI creation logic from scene initialization
+	 */
+	uiCreate() {
 		// Define onClick callbacks for all buttons (main buttons + widget buttons)
 		const onClickCallbacks = {
 			soundButton: () => {
@@ -323,11 +346,6 @@ export default class Level extends Phaser.Scene {
 				this.updateBetButtonStates();
 			});
 		}
-
-		this.dino.on("pointerdown", () => {
-
-			this.welcome.text = "Hello, World!";
-		});
 	}
 
 	/**
