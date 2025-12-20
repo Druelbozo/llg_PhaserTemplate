@@ -23,7 +23,7 @@
  * this.backgroundScalingService.startAutoScaling(this.bg);
  */
 
-import { calculateCoverScale } from '../../utils/ui/BackgroundScaler.js';
+import { calculateCoverScale } from '../../utils/ui/graphics/BackgroundScaler.js';
 
 export default class BackgroundScalingService {
     /**

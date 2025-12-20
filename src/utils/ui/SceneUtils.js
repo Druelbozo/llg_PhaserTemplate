@@ -6,9 +6,9 @@
  * viewport dimensions that account for mobile browser UI overlays.
  */
 
-import { warn } from './LoggerUtils.js';
-import { getDeviceType, isMobile, isDesktop, getDPR, isTouchSupported } from './DeviceUtils.js';
-import ViewportHelper from './ViewportHelper.js';
+import { warn } from '../core/LoggerUtils.js';
+import { getDeviceType, isMobile, isDesktop, getDPR, isTouchSupported } from '../browser/DeviceUtils.js';
+import ViewportHelper from '../browser/ViewportHelper.js';
 
 /**
  * Get screen width

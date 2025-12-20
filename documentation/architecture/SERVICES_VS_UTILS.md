@@ -174,7 +174,7 @@ export const GameConfig = {
 - Pure data structure
 - Read-only constants
 
-#### ViewportHelper (`src/utils/ui/ViewportHelper.js`)
+#### ViewportHelper (`src/utils/browser/ViewportHelper.js`)
 
 ```javascript
 export default class ViewportHelper {

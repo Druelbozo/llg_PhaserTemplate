@@ -3,7 +3,7 @@
  * Provides utilities for device type detection and device characteristics
  */
 
-import { clamp } from './MathUtils.js';
+import { clamp } from '../core/MathUtils.js';
 
 /**
  * Get device type based on screen dimensions and orientation

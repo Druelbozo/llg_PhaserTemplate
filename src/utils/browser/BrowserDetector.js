@@ -5,7 +5,7 @@
  * Useful for debugging, analytics, and browser-specific feature detection.
  * 
  * @example
- * import BrowserDetector from './src/utils/ui/BrowserDetector.js';
+ * import BrowserDetector from './src/utils/browser/BrowserDetector.js';
  * 
  * const browser = BrowserDetector.getBrowser();
  * const os = BrowserDetector.getOS();
