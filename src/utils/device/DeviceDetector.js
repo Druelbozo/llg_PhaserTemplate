@@ -1,17 +1,18 @@
 /**
- * BrowserDetector - Utility for detecting browser and operating system
+ * DeviceDetector - Utility for detecting device type, browser, and operating system
  * 
- * Provides methods to detect browser type and operating system from user agent strings.
- * Useful for debugging, analytics, and browser-specific feature detection.
+ * Provides methods to detect device type (phone/tablet/desktop), browser type, and operating system
+ * from user agent strings. Primary purpose is device detection for responsive layouts.
  * 
  * @example
- * import BrowserDetector from './src/utils/browser/BrowserDetector.js';
+ * import DeviceDetector from './src/utils/device/DeviceDetector.js';
  * 
- * const browser = BrowserDetector.getBrowser();
- * const os = BrowserDetector.getOS();
- * console.log(`Running on ${browser} on ${os}`);
+ * const deviceType = DeviceDetector.getDeviceType();
+ * const browser = DeviceDetector.getBrowser();
+ * const os = DeviceDetector.getOS();
+ * console.log(`Running on ${deviceType} device: ${browser} on ${os}`);
  */
-export default class BrowserDetector {
+export default class DeviceDetector {
     /**
      * Internal helper to safely access navigator fields
      * @returns {Navigator|Object}
@@ -26,7 +27,7 @@ export default class BrowserDetector {
      * @returns {boolean}
      */
     static _hasIPadTraits(userAgent = '') {
-        const nav = BrowserDetector._getNavigator();
+        const nav = DeviceDetector._getNavigator();
         const ua = userAgent || nav.userAgent || '';
         const platform = nav.platform || '';
         const vendor = nav.vendor || '';
@@ -65,8 +66,8 @@ export default class BrowserDetector {
      * @param {string} [userAgent] - Optional user agent string (defaults to navigator.userAgent)
      * @returns {boolean} True if iPadOS device
      */
-    static isiPadOS(userAgent = BrowserDetector._getNavigator().userAgent || '') {
-        return BrowserDetector._hasIPadTraits(userAgent);
+    static isiPadOS(userAgent = DeviceDetector._getNavigator().userAgent || '') {
+        return DeviceDetector._hasIPadTraits(userAgent);
     }
     
     /**
@@ -100,7 +101,7 @@ export default class BrowserDetector {
         }
         
         // Check for iPadOS Safari (iPadOS 13+ reports as Macintosh)
-        if (BrowserDetector.isiPadOS(ua) && /Safari/.test(ua) && !/Chrome/.test(ua)) {
+        if (DeviceDetector.isiPadOS(ua) && /Safari/.test(ua) && !/Chrome/.test(ua)) {
             return 'Safari iOS';
         }
         
@@ -172,7 +173,7 @@ export default class BrowserDetector {
             return 'iOS (iPhone)';
         }
         // Check for iPadOS before checking for iPad (iPadOS 13+ reports as Macintosh)
-        if (BrowserDetector.isiPadOS(ua)) {
+        if (DeviceDetector.isiPadOS(ua)) {
             return 'iPadOS';
         }
         if (/iPad/.test(ua)) {
@@ -212,8 +213,8 @@ export default class BrowserDetector {
      */
     static getBrowserAndOS(userAgent = navigator.userAgent) {
         return {
-            browser: BrowserDetector.getBrowser(userAgent),
-            os: BrowserDetector.getOS(userAgent)
+            browser: DeviceDetector.getBrowser(userAgent),
+            os: DeviceDetector.getOS(userAgent)
         };
     }
     
@@ -223,7 +224,7 @@ export default class BrowserDetector {
      * @returns {boolean} True if iOS device
      */
     static isIOS(userAgent = navigator.userAgent) {
-        return /iPhone|iPad|iPod/.test(userAgent) || BrowserDetector.isiPadOS(userAgent);
+        return /iPhone|iPad|iPod/.test(userAgent) || DeviceDetector.isiPadOS(userAgent);
     }
     
     /**
@@ -241,11 +242,13 @@ export default class BrowserDetector {
      * @returns {boolean} True if mobile device
      */
     static isMobile(userAgent = navigator.userAgent) {
-        return BrowserDetector.isIOS(userAgent) || BrowserDetector.isAndroid(userAgent);
+        return DeviceDetector.isIOS(userAgent) || DeviceDetector.isAndroid(userAgent);
     }
     
     /**
      * Get the current device orientation
+     * @deprecated Use ViewportUtils.getOrientation(scene) for Phaser-based code instead.
+     * This method uses window dimensions which may not account for mobile browser UI overlays.
      * @returns {string} 'Portrait' or 'Landscape'
      */
     static getOrientation() {
@@ -255,13 +258,24 @@ export default class BrowserDetector {
     /**
      * Get browser, OS, and orientation in a single object
      * @param {string} [userAgent] - Optional user agent string (defaults to navigator.userAgent)
+     * @param {Phaser.Scene} [scene] - Optional Phaser scene for accurate orientation detection
      * @returns {{browser: string, os: string, orientation: string}} Object with browser, os, and orientation properties
      */
-    static getBrowserOSAndOrientation(userAgent = navigator.userAgent) {
+    static getBrowserOSAndOrientation(userAgent = navigator.userAgent, scene = null) {
+        let orientation = 'Portrait';
+        if (scene) {
+            // Use scene dimensions for orientation
+            const sceneWidth = scene.sys?.game?.scale?.width || window.innerWidth;
+            const sceneHeight = scene.sys?.game?.scale?.height || window.innerHeight;
+            orientation = sceneHeight > sceneWidth ? 'Portrait' : 'Landscape';
+        } else {
+            orientation = DeviceDetector.getOrientation();
+        }
+        
         return {
-            browser: BrowserDetector.getBrowser(userAgent),
-            os: BrowserDetector.getOS(userAgent),
-            orientation: BrowserDetector.getOrientation()
+            browser: DeviceDetector.getBrowser(userAgent),
+            os: DeviceDetector.getOS(userAgent),
+            orientation: orientation
         };
     }
     
@@ -273,7 +287,7 @@ export default class BrowserDetector {
      * @returns {boolean} True if device is a tablet
      */
     static isTablet(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent) {
-        return BrowserDetector.getDeviceType(width, height, userAgent) === 'tablet';
+        return DeviceDetector.getDeviceType(width, height, userAgent) === 'tablet';
     }
     
     /**
@@ -284,7 +298,30 @@ export default class BrowserDetector {
      * @returns {boolean} True if device is a phone
      */
     static isPhone(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent) {
-        return BrowserDetector.getDeviceType(width, height, userAgent) === 'phone';
+        return DeviceDetector.getDeviceType(width, height, userAgent) === 'phone';
+    }
+    
+    /**
+     * Check if device is mobile (phone or tablet) - compatibility method for DeviceUtils migration
+     * @param {number} [width] - Screen width in pixels (defaults to window.innerWidth)
+     * @param {number} [height] - Screen height in pixels (defaults to window.innerHeight)
+     * @param {string} [userAgent] - Optional user agent string (defaults to navigator.userAgent)
+     * @returns {boolean} True if device is phone or tablet
+     */
+    static isMobileDevice(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent) {
+        const deviceType = DeviceDetector.getDeviceType(width, height, userAgent);
+        return deviceType === 'phone' || deviceType === 'tablet';
+    }
+    
+    /**
+     * Check if device is desktop - compatibility method for DeviceUtils migration
+     * @param {number} [width] - Screen width in pixels (defaults to window.innerWidth)
+     * @param {number} [height] - Screen height in pixels (defaults to window.innerHeight)
+     * @param {string} [userAgent] - Optional user agent string (defaults to navigator.userAgent)
+     * @returns {boolean} True if device is desktop
+     */
+    static isDesktopDevice(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent) {
+        return DeviceDetector.getDeviceType(width, height, userAgent) === 'desktop';
     }
     
     /**
@@ -298,11 +335,11 @@ export default class BrowserDetector {
     static getDeviceType(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent) {
         const ua = userAgent;
         
-        if (BrowserDetector.isiPadOS(ua)) {
+        if (DeviceDetector.isiPadOS(ua)) {
             return 'tablet';
         }
         
-        const os = BrowserDetector.getOS(ua);
+        const os = DeviceDetector.getOS(ua);
         
         // Priority 1: Desktop OS detection
         // Windows and macOS are always desktop, regardless of window size
@@ -312,7 +349,7 @@ export default class BrowserDetector {
         
         // Priority 2: iOS device detection
         // Check for iPadOS first (iPadOS 13+ reports as Macintosh, would be misclassified as desktop)
-        if (BrowserDetector.isiPadOS(ua)) {
+        if (DeviceDetector.isiPadOS(ua)) {
             return 'tablet';
         }
         
@@ -374,20 +411,36 @@ export default class BrowserDetector {
      * @param {string} [userAgent] - Optional user agent string (defaults to navigator.userAgent)
      * @returns {{browser: string, os: string, deviceType: string, orientation: string, isMobile: boolean, isTablet: boolean, isPhone: boolean, isIOS: boolean, isAndroid: boolean}} Comprehensive device information
      */
-    static getDeviceInfo(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent) {
-        const deviceType = BrowserDetector.getDeviceType(width, height, userAgent);
-        const os = BrowserDetector.getOS(userAgent);
+    static getDeviceInfo(width = window.innerWidth, height = window.innerHeight, userAgent = navigator.userAgent, scene = null) {
+        const deviceType = DeviceDetector.getDeviceType(width, height, userAgent);
+        const os = DeviceDetector.getOS(userAgent);
+        
+        // Get orientation - use ViewportUtils if scene provided, otherwise use window dimensions
+        let orientation = 'Portrait';
+        if (scene) {
+            // Use scene dimensions to determine orientation (avoids circular dependency with ViewportUtils)
+            // ViewportUtils.getOrientation() uses ViewportHelper which is more accurate, but for this method
+            // we use scene dimensions directly to avoid import cycles
+            const sceneWidth = scene.sys?.game?.scale?.width || width;
+            const sceneHeight = scene.sys?.game?.scale?.height || height;
+            const orientationLower = sceneHeight > sceneWidth ? 'portrait' : (sceneWidth > sceneHeight ? 'landscape' : 'portrait');
+            orientation = orientationLower === 'portrait' ? 'Portrait' : 'Landscape';
+        } else {
+            orientation = DeviceDetector.getOrientation();
+        }
         
         return {
-            browser: BrowserDetector.getBrowser(userAgent),
+            browser: DeviceDetector.getBrowser(userAgent),
             os: os,
             deviceType: deviceType,
-            orientation: BrowserDetector.getOrientation(),
-            isMobile: BrowserDetector.isMobile(userAgent),
-            isTablet: BrowserDetector.isTablet(width, height, userAgent),
-            isPhone: BrowserDetector.isPhone(width, height, userAgent),
-            isIOS: BrowserDetector.isIOS(userAgent),
-            isAndroid: BrowserDetector.isAndroid(userAgent),
+            orientation: orientation,
+            isMobile: DeviceDetector.isMobile(userAgent), // OS-based (iOS/Android)
+            isMobileDevice: DeviceDetector.isMobileDevice(width, height, userAgent), // Device-type-based (phone/tablet)
+            isDesktopDevice: DeviceDetector.isDesktopDevice(width, height, userAgent), // Device-type-based
+            isTablet: DeviceDetector.isTablet(width, height, userAgent),
+            isPhone: DeviceDetector.isPhone(width, height, userAgent),
+            isIOS: DeviceDetector.isIOS(userAgent),
+            isAndroid: DeviceDetector.isAndroid(userAgent),
             width: width,
             height: height
         };

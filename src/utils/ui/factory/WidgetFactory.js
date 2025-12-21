@@ -24,6 +24,7 @@
 import TextAreaFactory from './TextAreaFactory.js';
 import ButtonFactory from './ButtonFactory.js';
 import { GameConfig } from '../../game/GameConfig.js';
+import { getScreenHeight } from '../../viewport/ViewportUtils.js';
 
 export default class WidgetFactory {
     // Default configuration constants (can be overridden in createWidget config)
@@ -69,7 +70,7 @@ export default class WidgetFactory {
         }
 
         // Calculate widget height
-        const widgetHeight = scene.scale.height * heightPercent;
+        const widgetHeight = getScreenHeight(scene) * heightPercent;
 
         // Create widget container
         // Note: Containers don't have setOrigin, but we'll draw graphics centered

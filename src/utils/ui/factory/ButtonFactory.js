@@ -32,6 +32,7 @@ import setThemeColor from '../../../scriptNodes/theme/setThemeColor.js';
 import FontUtils from '../../fonts/FontUtils.js';
 import ColorUtils from '../theme/ColorUtils.js';
 import { GameConfig } from '../../game/GameConfig.js';
+import { getScreenHeight } from '../../viewport/ViewportUtils.js';
 
 export default class ButtonFactory {
     // Prefab IDs for script nodes (used in scene file definitions)
@@ -533,7 +534,7 @@ export default class ButtonFactory {
         } = config;
 
         // Calculate button dimensions from heightPercent
-        const buttonHeight = scene.scale.height * heightPercent;
+        const buttonHeight = getScreenHeight(scene) * heightPercent;
         const buttonWidth = buttonHeight * aspectRatio;
 
         // Calculate origin offset (no startScale for programmatic buttons)

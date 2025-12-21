@@ -6,6 +6,7 @@
  */
 
 import ButtonFactory from './ButtonFactory.js';
+import { getScreenWidth, getScreenHeight } from '../../viewport/ViewportUtils.js';
 
 export default class ButtonHelper {
     /**
@@ -175,7 +176,7 @@ export default class ButtonHelper {
         if (useNineSlice) {
             buttonHeight = baseHeight * startScale;
         } else {
-            buttonHeight = heightPercent ? scene.scale.height * heightPercent : baseHeight;
+            buttonHeight = heightPercent ? getScreenHeight(scene) * heightPercent : baseHeight;
         }
         
         // Calculate actual spacing based on button height and percentage
@@ -186,9 +187,9 @@ export default class ButtonHelper {
         if (verticalPosition === 'top') {
             buttonY = insetY;
         } else if (verticalPosition === 'center') {
-            buttonY = scene.scale.height / 2;
+            buttonY = getScreenHeight(scene) / 2;
         } else { // 'bottom'
-            buttonY = scene.scale.height - insetY;
+            buttonY = getScreenHeight(scene) - insetY;
         }
 
         // Pre-calculate all button widths for group centering
@@ -204,7 +205,7 @@ export default class ButtonHelper {
             if (buttonUseNineSlice) {
                 buttonWidth = baseHeight * aspectRatio * buttonStartScale;
             } else {
-                const calcButtonHeight = buttonHeightPercent ? scene.scale.height * buttonHeightPercent : baseHeight;
+                const calcButtonHeight = buttonHeightPercent ? getScreenHeight(scene) * buttonHeightPercent : baseHeight;
                 buttonWidth = calcButtonHeight * aspectRatio;
             }
             buttonWidths.push(buttonWidth);
@@ -245,12 +246,12 @@ export default class ButtonHelper {
                 if (anchor === 'left') {
                     buttonX = buttonWidth / 2 + insetY; // Use insetY as horizontal inset too
                 } else if (anchor === 'right') {
-                    buttonX = scene.scale.width - (buttonWidth / 2) - insetY;
+                    buttonX = getScreenWidth(scene) - (buttonWidth / 2) - insetY;
                 } else { // 'center'
                     // Center the entire button group, not just the first button
                     // Group left edge = screen center - total group width / 2
                     // First button center = group left edge + first button width / 2
-                    const groupLeftEdge = (scene.scale.width / 2) - (totalGroupWidth / 2);
+                    const groupLeftEdge = (getScreenWidth(scene) / 2) - (totalGroupWidth / 2);
                     buttonX = groupLeftEdge + (buttonWidth / 2);
                 }
             } else {
@@ -269,7 +270,7 @@ export default class ButtonHelper {
                         prevButtonWidth = prevButtonHeight * prevAspectRatio;
                     } else {
                         const prevHeightPercent = prevConfig.heightPercent !== undefined ? prevConfig.heightPercent : heightPercent;
-                        prevButtonHeight = prevHeightPercent ? scene.scale.height * prevHeightPercent : baseHeight;
+                        prevButtonHeight = prevHeightPercent ? getScreenHeight(scene) * prevHeightPercent : baseHeight;
                         prevButtonWidth = prevButtonHeight * prevAspectRatio;
                     }
                     
@@ -278,7 +279,7 @@ export default class ButtonHelper {
                     buttonX = prevButtonResult.container.x + (prevButtonWidth / 2) + calculatedSpacing + (buttonWidth / 2);
                 } else {
                     // Fallback: position relative to center
-                    buttonX = (scene.scale.width / 2) + buttonWidth / 2 + buttonSpacing;
+                    buttonX = (getScreenWidth(scene) / 2) + buttonWidth / 2 + buttonSpacing;
                 }
             }
 

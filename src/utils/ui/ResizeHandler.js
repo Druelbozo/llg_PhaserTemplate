@@ -1,4 +1,4 @@
-import ViewportHelper from '../browser/ViewportHelper.js';
+import ViewportHelper from '../viewport/ViewportHelper.js';
 
 /**
  * ResizeHandler - Reusable utility for handling window resize events in Phaser games

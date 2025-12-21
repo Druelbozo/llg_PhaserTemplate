@@ -1,14 +1,14 @@
 /**
- * Scene Utility Functions
- * Provides helper functions for accessing screen dimensions and scene properties
+ * Viewport Utility Functions
+ * Provides helper functions for accessing viewport/screen dimensions and orientation
  * 
  * Uses ViewportHelper (which uses visualViewport API when available) for accurate
  * viewport dimensions that account for mobile browser UI overlays.
  */
 
 import { warn } from '../core/LoggerUtils.js';
-import { getDeviceType, isMobile, isDesktop, getDPR, isTouchSupported } from '../browser/DeviceUtils.js';
-import ViewportHelper from '../browser/ViewportHelper.js';
+import DeviceDetector from '../device/DeviceDetector.js';
+import ViewportHelper from './ViewportHelper.js';
 
 /**
  * Get screen width
@@ -38,7 +38,7 @@ export function getScreenWidth(scene) {
         return viewportWidth;
     }
     
-    warn('SceneUtils: Invalid scene object and ViewportHelper unavailable');
+    warn('ViewportUtils: Invalid scene object and ViewportHelper unavailable');
     return 1920; // Default fallback only if everything fails
 }
 
@@ -70,7 +70,7 @@ export function getScreenHeight(scene) {
         return viewportHeight;
     }
     
-    warn('SceneUtils: Invalid scene object and ViewportHelper unavailable');
+    warn('ViewportUtils: Invalid scene object and ViewportHelper unavailable');
     return 1080; // Default fallback only if everything fails
 }
 
@@ -127,25 +127,23 @@ export function getOrientation(scene) {
 /**
  * Get device type from scene
  * @param {Phaser.Scene} scene - Phaser scene object
- * @returns {string} Device type: 'mobile' or 'desktop'
+ * @returns {string} Device type: 'mobile' or 'desktop' (compatibility with old API)
  */
 export function getDeviceTypeFromScene(scene) {
     const width = getScreenWidth(scene);
     const height = getScreenHeight(scene);
-    const orientation = getOrientation(scene);
-    return getDeviceType(width, height, orientation);
+    return DeviceDetector.isMobileDevice(width, height) ? 'mobile' : 'desktop';
 }
 
 /**
  * Check if device is mobile from scene
  * @param {Phaser.Scene} scene - Phaser scene object
- * @returns {boolean} True if mobile device
+ * @returns {boolean} True if mobile device (phone or tablet)
  */
 export function isMobileFromScene(scene) {
     const width = getScreenWidth(scene);
     const height = getScreenHeight(scene);
-    const orientation = getOrientation(scene);
-    return isMobile(width, height, orientation);
+    return DeviceDetector.isMobileDevice(width, height);
 }
 
 /**
@@ -156,23 +154,6 @@ export function isMobileFromScene(scene) {
 export function isDesktopFromScene(scene) {
     const width = getScreenWidth(scene);
     const height = getScreenHeight(scene);
-    const orientation = getOrientation(scene);
-    return isDesktop(width, height, orientation);
-}
-
-/**
- * Get device pixel ratio
- * @returns {number} Device pixel ratio (clamped between 1 and 3)
- */
-export function getSceneDPR() {
-    return getDPR();
-}
-
-/**
- * Check if touch is supported
- * @returns {boolean} True if touch is supported
- */
-export function isSceneTouchSupported() {
-    return isTouchSupported();
+    return DeviceDetector.isDesktopDevice(width, height);
 }
 

@@ -18,6 +18,8 @@
  * });
  */
 
+import { getScreenWidth, getScreenHeight } from '../../viewport/ViewportUtils.js';
+
 export default class LayoutGroupFactory {
     /**
      * Get the container for an element (handles buttons, widgets, textAreas)
@@ -295,9 +297,9 @@ export default class LayoutGroupFactory {
             if (verticalPosition === 'top') {
                 startY = insetY + (totalHeight / 2);
             } else if (verticalPosition === 'center') {
-                startY = scene.scale.height / 2;
+                startY = getScreenHeight(scene) / 2;
             } else { // 'bottom'
-                startY = scene.scale.height - insetY - (totalHeight / 2);
+                startY = getScreenHeight(scene) - insetY - (totalHeight / 2);
             }
 
             // Position container to center the stack
@@ -314,9 +316,9 @@ export default class LayoutGroupFactory {
                 if (anchor === 'left') {
                     rowX = group.totalWidth / 2 + insetY;
                 } else if (anchor === 'right') {
-                    rowX = scene.scale.width - (group.totalWidth / 2) - insetY;
+                    rowX = getScreenWidth(scene) - (group.totalWidth / 2) - insetY;
                 } else { // 'center'
-                    rowX = scene.scale.width / 2;
+                    rowX = getScreenWidth(scene) / 2;
                 }
 
                 // Create sub-container for this row
@@ -389,9 +391,9 @@ export default class LayoutGroupFactory {
             if (verticalPosition === 'top') {
                 groupY = insetY;
             } else if (verticalPosition === 'center') {
-                groupY = scene.scale.height / 2;
+                groupY = getScreenHeight(scene) / 2;
             } else { // 'bottom'
-                groupY = scene.scale.height - insetY;
+                groupY = getScreenHeight(scene) - insetY;
             }
 
             // Adjust container Y position for origin (0.5, 0.5)
@@ -408,9 +410,9 @@ export default class LayoutGroupFactory {
                 if (groupAnchor === 'left') {
                     groupX = group.totalWidth / 2 + insetY;
                 } else if (groupAnchor === 'right') {
-                    groupX = scene.scale.width - (group.totalWidth / 2) - insetY;
+                    groupX = getScreenWidth(scene) - (group.totalWidth / 2) - insetY;
                 } else { // 'center'
-                    groupX = scene.scale.width / 2;
+                    groupX = getScreenWidth(scene) / 2;
                 }
 
                 // Create sub-container for this group
@@ -468,7 +470,7 @@ export default class LayoutGroupFactory {
                 const leftGroup = groupData[0];
                 const rightGroup = groupData[groupData.length - 1];
                 const leftGroupX = leftGroup.totalWidth / 2 + insetY;
-                const rightGroupX = scene.scale.width - (rightGroup.totalWidth / 2) - insetY;
+                const rightGroupX = getScreenWidth(scene) - (rightGroup.totalWidth / 2) - insetY;
                 totalWidth = rightGroupX + (rightGroup.totalWidth / 2) - (leftGroupX - (leftGroup.totalWidth / 2));
             }
             totalHeight = globalLargestHeight;

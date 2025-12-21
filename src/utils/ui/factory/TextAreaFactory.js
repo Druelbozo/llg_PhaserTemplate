@@ -19,6 +19,7 @@
 
 import FontUtils from '../../fonts/FontUtils.js';
 import { GameConfig } from '../../game/GameConfig.js';
+import { getScreenHeight } from '../../viewport/ViewportUtils.js';
 
 export default class TextAreaFactory {
     // Vertical positioning constants (0 = top edge, 0.5 = center, 1 = bottom edge)
@@ -57,7 +58,7 @@ export default class TextAreaFactory {
         const themeData = scene.themeData;
 
         // Calculate textArea height
-        const textAreaHeight = scene.scale.height * heightPercent;
+        const textAreaHeight = getScreenHeight(scene) * heightPercent;
 
         // Get theme styling for title and value (from scene.themeData, consistent with ButtonFactory)
         const titleTheme = themeData?.textAreas?.title || {};
