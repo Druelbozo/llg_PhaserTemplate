@@ -282,6 +282,7 @@ export default class Level extends Phaser.Scene {
 				balanceTextArea
 			]
 		], {
+			//orientation: 'vertical',
 			verticalPosition: 'bottom',
 			insetY: 20,
 			spacingPercent: 0.1

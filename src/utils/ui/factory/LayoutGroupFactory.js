@@ -200,10 +200,11 @@ export default class LayoutGroupFactory {
      * @param {Phaser.Scene} scene - Phaser scene instance
      * @param {Array<Object>|Array<Array<Object>>} elements - Array of UI element result objects (buttons, widgets, textAreas) OR nested array of up to 3 sub-arrays
      * @param {Object} layoutOptions - Layout configuration
-     * @param {string} [layoutOptions.anchor='center'] - Horizontal alignment: 'center' | 'left' | 'right' (ignored if nested arrays provided)
+     * @param {string} [layoutOptions.orientation='horizontal'] - Orientation: 'horizontal' (sub-arrays positioned horizontally) | 'vertical' (sub-arrays stack vertically as rows)
+     * @param {string} [layoutOptions.anchor='center'] - Horizontal alignment: 'center' | 'left' | 'right' (ignored if nested arrays provided in horizontal mode)
      * @param {string} [layoutOptions.verticalPosition='bottom'] - Vertical position: 'top' | 'center' | 'bottom'
      * @param {number} [layoutOptions.insetY=0] - Vertical inset from edge (also used as horizontal inset for left/right anchors)
-     * @param {number} [layoutOptions.spacingPercent=0.1] - Horizontal spacing between elements as percentage of largest element height (e.g., 0.1 = 10%)
+     * @param {number} [layoutOptions.spacingPercent=0.1] - Spacing between elements/rows as percentage of largest element height (e.g., 0.1 = 10%)
      * @returns {Object|null} Layout group result object {container, elements, width, height} or null
      */
     static createLayoutGroup(scene, elements, layoutOptions = {}) {
@@ -213,6 +214,7 @@ export default class LayoutGroupFactory {
         }
 
         const {
+            orientation = 'horizontal',
             anchor = 'center',
             verticalPosition = 'bottom',
             insetY = 0,
@@ -261,120 +263,226 @@ export default class LayoutGroupFactory {
             return null;
         }
 
-        // Determine anchor assignments based on number of groups
-        let groupAnchors;
-        if (!isNested || groupData.length === 1) {
-            // Single group: use anchor property
-            groupAnchors = [anchor];
-        } else if (groupData.length === 2) {
-            // Two groups: left and right (ignore anchor property)
-            groupAnchors = ['left', 'right'];
-        } else {
-            // Three groups: left, center, right (ignore anchor property)
-            groupAnchors = ['left', 'center', 'right'];
-        }
-
-        // Calculate vertical position
-        let groupY;
-        if (verticalPosition === 'top') {
-            groupY = insetY;
-        } else if (verticalPosition === 'center') {
-            groupY = scene.scale.height / 2;
-        } else { // 'bottom'
-            groupY = scene.scale.height - insetY;
-        }
-
-        // Adjust container Y position for origin (0.5, 0.5)
-        const containerY = groupY - (globalLargestHeight / 2);
-
-        // Create main layout group container
-        const layoutContainer = scene.add.container(0, containerY);
+        // Create main layout group container (position will be set based on orientation)
+        const layoutContainer = scene.add.container(0, 0);
         layoutContainer.label = 'layoutGroup';
 
-        // Position each group according to its anchor
-        for (let groupIndex = 0; groupIndex < groupData.length; groupIndex++) {
-            const group = groupData[groupIndex];
-            const groupAnchor = groupAnchors[groupIndex];
+        let totalWidth, totalHeight;
 
-            // Calculate group X position based on anchor
-            let groupX = 0;
-            if (groupAnchor === 'left') {
-                groupX = group.totalWidth / 2 + insetY;
-            } else if (groupAnchor === 'right') {
-                groupX = scene.scale.width - (group.totalWidth / 2) - insetY;
-            } else { // 'center'
-                groupX = scene.scale.width / 2;
+        if (orientation === 'vertical') {
+            // VERTICAL ORIENTATION: Sub-arrays form horizontal rows that stack vertically
+            
+            // Calculate total height for vertical stack (sum of row heights + spacing between rows)
+            const verticalSpacing = globalLargestHeight * spacingPercent;
+            totalHeight = 0;
+            for (let i = 0; i < groupData.length; i++) {
+                totalHeight += groupData[i].largestHeight;
+                if (i < groupData.length - 1) {
+                    totalHeight += verticalSpacing;
+                }
             }
 
-            // Create sub-container for this group
-            const groupContainer = scene.add.container(groupX, 0);
-            groupContainer.label = `layoutGroup_${groupAnchor}`;
-
-            // Add all element containers to the group container
-            group.elementData.forEach((elementInfo) => {
-                const container = elementInfo.container;
-                
-                // Make sure container is not already in another container
-                if (container.parentContainer) {
-                    container.parentContainer.remove(container);
+            // Calculate maximum width across all rows
+            totalWidth = 0;
+            for (const group of groupData) {
+                if (group.totalWidth > totalWidth) {
+                    totalWidth = group.totalWidth;
                 }
-                
-                // Add to group container
-                groupContainer.add(container);
-            });
+            }
 
-            // Position elements within the group (relative to group container)
-            let currentX = -group.totalWidth / 2; // Start at left edge of group
-            for (let i = 0; i < group.elementData.length; i++) {
-                const elementInfo = group.elementData[i];
-                const elementWidth = elementInfo.width;
+            // Calculate starting Y position based on verticalPosition
+            let startY;
+            if (verticalPosition === 'top') {
+                startY = insetY + (totalHeight / 2);
+            } else if (verticalPosition === 'center') {
+                startY = scene.scale.height / 2;
+            } else { // 'bottom'
+                startY = scene.scale.height - insetY - (totalHeight / 2);
+            }
 
-                // Position element center at currentX + half width
-                const newX = currentX + (elementWidth / 2);
-                elementInfo.container.x = newX;
-                elementInfo.container.y = 0; // Elements are vertically centered
+            // Position container to center the stack
+            layoutContainer.y = startY;
 
-                console.log('[LayoutGroupFactory] Positioning element in group:', {
-                    groupIndex: groupIndex,
-                    groupAnchor: groupAnchor,
-                    elementIndex: i,
-                    label: elementInfo.element.label || elementInfo.element.widgetType || 'unknown',
-                    width: elementWidth,
-                    height: elementInfo.height,
-                    centerX: newX,
-                    groupContainerX: groupX
+            // Position each row (sub-array) vertically
+            let currentY = -totalHeight / 2; // Start at top of stack
+            for (let rowIndex = 0; rowIndex < groupData.length; rowIndex++) {
+                const group = groupData[rowIndex];
+                const rowHeight = group.largestHeight;
+
+                // Calculate row X position based on anchor (all rows use same anchor)
+                let rowX = 0;
+                if (anchor === 'left') {
+                    rowX = group.totalWidth / 2 + insetY;
+                } else if (anchor === 'right') {
+                    rowX = scene.scale.width - (group.totalWidth / 2) - insetY;
+                } else { // 'center'
+                    rowX = scene.scale.width / 2;
+                }
+
+                // Create sub-container for this row
+                const rowContainer = scene.add.container(rowX, currentY + (rowHeight / 2));
+                rowContainer.label = `layoutGroup_row_${rowIndex}`;
+
+                // Add all element containers to the row container
+                group.elementData.forEach((elementInfo) => {
+                    const container = elementInfo.container;
+                    
+                    // Make sure container is not already in another container
+                    if (container.parentContainer) {
+                        container.parentContainer.remove(container);
+                    }
+                    
+                    // Add to row container
+                    rowContainer.add(container);
                 });
 
-                // Move to next position
-                currentX += elementWidth + group.spacing;
+                // Position elements within the row horizontally (relative to row container)
+                let currentX = -group.totalWidth / 2; // Start at left edge of row
+                for (let i = 0; i < group.elementData.length; i++) {
+                    const elementInfo = group.elementData[i];
+                    const elementWidth = elementInfo.width;
+
+                    // Position element center at currentX + half width
+                    const newX = currentX + (elementWidth / 2);
+                    elementInfo.container.x = newX;
+                    elementInfo.container.y = 0; // Elements are vertically centered in row
+
+                    console.log('[LayoutGroupFactory] Positioning element in vertical row:', {
+                        rowIndex: rowIndex,
+                        elementIndex: i,
+                        label: elementInfo.element.label || elementInfo.element.widgetType || 'unknown',
+                        width: elementWidth,
+                        height: elementInfo.height,
+                        centerX: newX,
+                        rowContainerX: rowX,
+                        rowY: currentY + (rowHeight / 2)
+                    });
+
+                    // Move to next position
+                    currentX += elementWidth + group.spacing;
+                }
+
+                // Add row container to main layout container
+                layoutContainer.add(rowContainer);
+
+                // Move to next row position
+                currentY += rowHeight + verticalSpacing;
+            }
+        } else {
+            // HORIZONTAL ORIENTATION: Current behavior (sub-arrays positioned horizontally)
+            
+            // Determine anchor assignments based on number of groups
+            let groupAnchors;
+            if (!isNested || groupData.length === 1) {
+                // Single group: use anchor property
+                groupAnchors = [anchor];
+            } else if (groupData.length === 2) {
+                // Two groups: left and right (ignore anchor property)
+                groupAnchors = ['left', 'right'];
+            } else {
+                // Three groups: left, center, right (ignore anchor property)
+                groupAnchors = ['left', 'center', 'right'];
             }
 
-            // Add group container to main layout container
-            layoutContainer.add(groupContainer);
-        }
+            // Calculate vertical position
+            let groupY;
+            if (verticalPosition === 'top') {
+                groupY = insetY;
+            } else if (verticalPosition === 'center') {
+                groupY = scene.scale.height / 2;
+            } else { // 'bottom'
+                groupY = scene.scale.height - insetY;
+            }
 
-        // Calculate total width (distance from leftmost to rightmost group edges)
-        let totalWidth = 0;
-        if (groupData.length === 1) {
-            totalWidth = groupData[0].totalWidth;
-        } else {
-            // Calculate span from leftmost group left edge to rightmost group right edge
-            const leftGroup = groupData[0];
-            const rightGroup = groupData[groupData.length - 1];
-            const leftGroupX = leftGroup.totalWidth / 2 + insetY;
-            const rightGroupX = scene.scale.width - (rightGroup.totalWidth / 2) - insetY;
-            totalWidth = rightGroupX + (rightGroup.totalWidth / 2) - (leftGroupX - (leftGroup.totalWidth / 2));
+            // Adjust container Y position for origin (0.5, 0.5)
+            const containerY = groupY - (globalLargestHeight / 2);
+            layoutContainer.y = containerY;
+
+            // Position each group according to its anchor
+            for (let groupIndex = 0; groupIndex < groupData.length; groupIndex++) {
+                const group = groupData[groupIndex];
+                const groupAnchor = groupAnchors[groupIndex];
+
+                // Calculate group X position based on anchor
+                let groupX = 0;
+                if (groupAnchor === 'left') {
+                    groupX = group.totalWidth / 2 + insetY;
+                } else if (groupAnchor === 'right') {
+                    groupX = scene.scale.width - (group.totalWidth / 2) - insetY;
+                } else { // 'center'
+                    groupX = scene.scale.width / 2;
+                }
+
+                // Create sub-container for this group
+                const groupContainer = scene.add.container(groupX, 0);
+                groupContainer.label = `layoutGroup_${groupAnchor}`;
+
+                // Add all element containers to the group container
+                group.elementData.forEach((elementInfo) => {
+                    const container = elementInfo.container;
+                    
+                    // Make sure container is not already in another container
+                    if (container.parentContainer) {
+                        container.parentContainer.remove(container);
+                    }
+                    
+                    // Add to group container
+                    groupContainer.add(container);
+                });
+
+                // Position elements within the group (relative to group container)
+                let currentX = -group.totalWidth / 2; // Start at left edge of group
+                for (let i = 0; i < group.elementData.length; i++) {
+                    const elementInfo = group.elementData[i];
+                    const elementWidth = elementInfo.width;
+
+                    // Position element center at currentX + half width
+                    const newX = currentX + (elementWidth / 2);
+                    elementInfo.container.x = newX;
+                    elementInfo.container.y = 0; // Elements are vertically centered
+
+                    console.log('[LayoutGroupFactory] Positioning element in group:', {
+                        groupIndex: groupIndex,
+                        groupAnchor: groupAnchor,
+                        elementIndex: i,
+                        label: elementInfo.element.label || elementInfo.element.widgetType || 'unknown',
+                        width: elementWidth,
+                        height: elementInfo.height,
+                        centerX: newX,
+                        groupContainerX: groupX
+                    });
+
+                    // Move to next position
+                    currentX += elementWidth + group.spacing;
+                }
+
+                // Add group container to main layout container
+                layoutContainer.add(groupContainer);
+            }
+
+            // Calculate total width (distance from leftmost to rightmost group edges)
+            if (groupData.length === 1) {
+                totalWidth = groupData[0].totalWidth;
+            } else {
+                // Calculate span from leftmost group left edge to rightmost group right edge
+                const leftGroup = groupData[0];
+                const rightGroup = groupData[groupData.length - 1];
+                const leftGroupX = leftGroup.totalWidth / 2 + insetY;
+                const rightGroupX = scene.scale.width - (rightGroup.totalWidth / 2) - insetY;
+                totalWidth = rightGroupX + (rightGroup.totalWidth / 2) - (leftGroupX - (leftGroup.totalWidth / 2));
+            }
+            totalHeight = globalLargestHeight;
         }
 
         // Set container dimensions for reference
         layoutContainer.width = totalWidth;
-        layoutContainer.height = globalLargestHeight;
+        layoutContainer.height = totalHeight;
 
         return {
             container: layoutContainer,
             elements: elements, // Original elements for reference
             width: totalWidth,
-            height: globalLargestHeight
+            height: totalHeight
         };
     }
 }

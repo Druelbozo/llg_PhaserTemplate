@@ -246,13 +246,17 @@ if (layoutGroup && layoutGroup.container) {
   - **Nested array**: Array of 1-3 sub-arrays, each containing UI element result objects
 
 #### Optional Parameters (layoutOptions)
+- **`orientation`** (string): Orientation mode. Default: `'horizontal'`
+  - `'horizontal'`: Sub-arrays positioned horizontally (current behavior)
+  - `'vertical'`: Sub-arrays form horizontal rows that stack vertically
 - **`anchor`** (string): Horizontal alignment. Default: `'center'`
   - `'center'`: Center the group horizontally
   - `'left'`: Align group to the left
   - `'right'`: Align group to the right
-  - **Note**: `anchor` is **ignored** when using nested arrays (2 or 3 sub-arrays). Anchor assignments are automatic:
+  - **Note**: `anchor` is **ignored** when using nested arrays in horizontal mode (2 or 3 sub-arrays). Anchor assignments are automatic:
     - 2 sub-arrays: first = left, second = right
     - 3 sub-arrays: first = left, second = center, third = right
+  - **Vertical mode**: `anchor` applies to all rows (all rows use the same horizontal alignment)
 - **`verticalPosition`** (string): Vertical position. Default: `'bottom'`
   - `'top'`: Position at top of screen
   - `'center'`: Position at center of screen
@@ -262,10 +266,11 @@ if (layoutGroup && layoutGroup.container) {
   - For `'bottom'`: Distance from bottom edge
   - For `'center'`: Not used (centered vertically)
   - Also used as horizontal inset for left/right anchors
-- **`spacingPercent`** (number): Horizontal spacing between elements as percentage of largest element height. Default: `0.1` (10%)
+- **`spacingPercent`** (number): Spacing between elements/rows as percentage of largest element height. Default: `0.1` (10%)
+  - **Horizontal mode**: Spacing between elements within sub-arrays
+  - **Vertical mode**: Spacing between rows (vertical) and between elements within rows (horizontal)
   - Example: `0.1` = spacing is 10% of largest element height
   - Scales proportionally with element size
-  - Applies to spacing within each sub-array (for nested arrays)
 
 ## Nested Arrays: Multiple Groups with Different Anchors
 
@@ -511,6 +516,24 @@ const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
 });
 ```
 
+### Vertical Stack Layout
+
+Create a vertical stack of rows using the `orientation: 'vertical'` option:
+
+```javascript
+// Sub-arrays form horizontal rows that stack vertically
+const verticalLayout = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult, infoButtonResult],  // Row 1 (horizontal)
+    [betWidget],                             // Row 2 (horizontal)
+    [dealButtonResult, balanceTextArea]     // Row 3 (horizontal)
+], {
+    orientation: 'vertical',  // Stack rows vertically
+    anchor: 'center',          // All rows centered horizontally
+    verticalPosition: 'center',
+    spacingPercent: 0.1        // Vertical spacing between rows
+});
+```
+
 ### Custom Spacing
 
 Adjust spacing for different visual effects:
@@ -665,11 +688,17 @@ Creates a layout group that arranges UI elements with even spacing.
   - Widgets: Result from `WidgetFactory.createWidget()`
   - TextAreas: Result from `TextAreaFactory.createTextArea()`
 - `layoutOptions` (Object, optional): Layout configuration
+  - `orientation` (string, optional): Orientation mode. Default: `'horizontal'`
+    - `'horizontal'`: Sub-arrays positioned horizontally
+    - `'vertical'`: Sub-arrays form rows that stack vertically
   - `anchor` (string, optional): Horizontal alignment. Default: `'center'`
-    - **Note**: Ignored when using nested arrays (2 or 3 sub-arrays) - anchors are automatically assigned
+    - **Note**: Ignored when using nested arrays (2 or 3 sub-arrays) in horizontal mode - anchors are automatically assigned
+    - In vertical mode, applies to all rows
   - `verticalPosition` (string, optional): Vertical position. Default: `'bottom'`
   - `insetY` (number, optional): Vertical inset from edge (also horizontal inset for left/right anchors). Default: `0`
   - `spacingPercent` (number, optional): Spacing as % of largest height. Default: `0.1`
+    - Horizontal mode: spacing between elements within sub-arrays
+    - Vertical mode: spacing between rows (vertical) and elements within rows (horizontal)
 
 **Returns:** `{container, elements, width, height} | null`
 - `container` (Phaser.GameObjects.Container): Container holding all elements
