@@ -234,25 +234,6 @@ export default class Level extends Phaser.Scene {
 			aspectRatio: 2.0
 		});
 
-		// Verify buttons were created
-		if (!soundButtonResult || !soundButtonResult.container) {
-			console.error('[Level] Failed to create soundButton');
-		}
-		if (!infoButtonResult || !infoButtonResult.container) {
-			console.error('[Level] Failed to create infoButton');
-		}
-		if (!dealButtonResult || !dealButtonResult.container) {
-			console.error('[Level] Failed to create dealButton');
-		}
-
-		// Store button results for later access if needed
-		if (soundButtonResult && soundButtonResult.content) {
-			this.soundIcon = soundButtonResult.content;
-		}
-		if (infoButtonResult && infoButtonResult.content) {
-			this.infoIcon = infoButtonResult.content;
-		}
-
 		// Create bet widget using WidgetFactory
 		// Uses shared defaults: heightPercent = GameConfig.ui.DEFAULT_HEIGHT_PERCENT, cornerRadius = GameConfig.ui.DEFAULT_CORNER_RADIUS
 		// Initialize with starting bet value from GameConfig
@@ -264,23 +245,16 @@ export default class Level extends Phaser.Scene {
 			},
 			buttons: {
 				left: {
-					text: '-',
-					onClick: onClickCallbacks.betWidgetLeftButton
+					text: '-'
 				},
 				right: {
-					text: '+',
-					onClick: onClickCallbacks.betWidgetRightButton
+					text: '+'
 				}
 			}
 		});
 		
 		// Store betWidget reference for UI updates
 		this.betWidget = betWidget;
-
-		// Make widget visible
-		if (betWidget && betWidget.widget) {
-			betWidget.widget.setVisible(true);
-		}
 
 		// Create balance textArea
 		// TextAreaFactory accesses themeData from scene directly (consistent with ButtonFactory)
@@ -319,23 +293,20 @@ export default class Level extends Phaser.Scene {
 			this.add.existing(layoutGroup.container);
 		}
 
-		// Emit onGameInitalized event for theme scriptNodes AFTER buttons are created
-		// This ensures the scriptNodes have set up their event listeners first
-		if (this.themeData) {
-			this.events.emit("onGameInitalized");
-			
-			// Register buttons with ButtonManager AFTER theme colors are applied
-			// Use a short delay to ensure theme script nodes have executed
-			this.time.delayedCall(50, () => {
-				const buttonResults = [soundButtonResult, infoButtonResult, dealButtonResult];
-				ButtonHelper.registerButtonsWithDefaults(this.buttonManager, buttonResults, onClickCallbacks);
-			});
+		// Make widget visible after positioning in layout group
+		if (betWidget && betWidget.widget) {
+			betWidget.widget.setVisible(true);
 		}
 
-		// Register widget buttons with ButtonManager
-		// Store button IDs for enable/disable functionality
-		if (betWidget && this.themeData) {
-			this.time.delayedCall(100, () => {
+		// Register all buttons with ButtonManager immediately
+		// (No theme event or delays needed for programmatic buttons - colors applied during creation)
+		if (this.themeData) {
+			// Register main buttons
+			const buttonResults = [soundButtonResult, infoButtonResult, dealButtonResult];
+			ButtonHelper.registerButtonsWithDefaults(this.buttonManager, buttonResults, onClickCallbacks);
+			
+			// Register widget buttons
+			if (betWidget) {
 				if (betWidget.leftButton) {
 					this.betMinusButtonId = this.buttonManager.registerButton(betWidget.leftButton, {
 						id: 'bet_minus_button',
@@ -351,7 +322,7 @@ export default class Level extends Phaser.Scene {
 				
 				// Initialize button states based on starting credits
 				this.updateBetButtonStates();
-			});
+			}
 		}
 	}
 
