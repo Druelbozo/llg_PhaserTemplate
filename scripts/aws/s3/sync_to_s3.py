@@ -28,7 +28,7 @@ import sys
 import os
 import boto3
 from datetime import datetime
-from botocore.exceptions import ClientError, NoCredentialsError
+from botocore.exceptions import ClientError
 from pathlib import Path
 import argparse
 import json
@@ -37,9 +37,15 @@ import difflib
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 
-# Default S3 configuration
-DEFAULT_BUCKET = 'llg-games'
-DEFAULT_S3_PREFIX = 'games/breaker/'
+# Import SSO authentication utility
+# Add parent directory (scripts/aws) to path to import aws_sso_auth
+_aws_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _aws_dir not in sys.path:
+    sys.path.insert(0, _aws_dir)
+from aws_sso_auth import ensure_sso_authenticated, get_boto3_session
+
+# Import shared S3 configuration
+from s3_config import BUCKET, S3_PREFIX
 
 # Default paths to sync when no arguments provided
 DEFAULT_PATHS = [
@@ -49,21 +55,12 @@ DEFAULT_PATHS = [
     'src',
     'Themes',
     'index.html',
+    'favicon.ico'
 ]
 
-# File extensions to skip (never sync to S3, but delete from S3 if they exist there)
+# File extensions to skip (never sync or delete from S3)
 SKIP_EXTENSIONS = {
-    '.psd',  # Photoshop files - never sync to S3
-    '.scene',  # Phaser Editor scene files - not needed at runtime (generated .js files are used)
-    '.components'  # Phaser Editor component definition files - not needed at runtime
-}
-
-# Files to skip by name (never sync to S3, but delete from S3 if they exist there)
-SKIP_FILES = {
-    'README.md',  # Project documentation - not needed at runtime
-    'phasereditor2d.config.json',  # Phaser Editor project configuration - not needed at runtime
-    'events.txt',  # Phaser Editor event documentation - not needed at runtime
-    'library.txt'  # Phaser Editor library metadata - not needed at runtime (only in phaserjs_editor_scripts_base)
+    '.psd'  # Photoshop files - never sync to S3
 }
 
 # Fix Windows console encoding for emoji support
@@ -127,16 +124,18 @@ def get_content_type(file_path):
     return mime_types.get(ext, 'application/octet-stream')
 
 def get_s3_client(region='us-east-1'):
-    """Get S3 client."""
-    try:
-        return boto3.client('s3', region_name=region)
-    except NoCredentialsError:
-        print("❌ Error: AWS credentials not found.")
-        print("   Please configure AWS credentials using:")
-        print("   - AWS CLI: aws configure")
-        print("   - Environment variables: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY")
-        print("   - IAM role (if running on EC2)")
+    """Get S3 client using AWS SSO authentication."""
+    # Ensure SSO authentication is active
+    if not ensure_sso_authenticated():
+        print("❌ Error: Failed to authenticate with AWS SSO")
+        print("   Please ensure you have completed the SSO setup.")
         return None
+    
+    try:
+        # Get boto3 session with SSO profile
+        session = get_boto3_session()
+        # Create S3 client from session
+        return session.client('s3', region_name=region)
     except Exception as e:
         print(f"❌ Error connecting to S3: {e}")
         return None
@@ -185,9 +184,9 @@ def parse_project_path(project_root, project_path, bucket_override=None, prefix_
     """
     Parse a project-relative path and map it to S3 bucket and prefix.
     
-    Paths are synced to: llg-games/games/breaker/{path}/
-    - Files at root (e.g., 'index.html') → games/breaker/index.html
-    - Directories (e.g., '/src') → games/breaker/src/{files}
+    Paths are synced to: {BUCKET}/{S3_PREFIX}{path}/
+    - Files at root (e.g., 'index.html') → {S3_PREFIX}/index.html
+    - Directories (e.g., '/src') → {S3_PREFIX}/src/{files}
     
     Args:
         project_root: Absolute path to project root directory
@@ -196,8 +195,8 @@ def parse_project_path(project_root, project_path, bucket_override=None, prefix_
         prefix_override: Optional S3 prefix override
     
     Returns (bucket_name, s3_prefix, local_path) tuple.
-    - bucket_name: S3 bucket name (default: 'llg-games')
-    - s3_prefix: S3 prefix (e.g., 'games/breaker/Themes/' for dirs, 'games/breaker/' for files)
+    - bucket_name: S3 bucket name (default: from s3_config.BUCKET)
+    - s3_prefix: S3 prefix (e.g., '{S3_PREFIX}Themes/' for dirs, '{S3_PREFIX}' for files)
     - local_path: Absolute local file/directory path
     """
     # Normalize project_path: remove leading slash if present
@@ -208,25 +207,25 @@ def parse_project_path(project_root, project_path, bucket_override=None, prefix_
     local_path = os.path.normpath(local_path)
     
     # Use overrides if provided
-    bucket_name = bucket_override if bucket_override else DEFAULT_BUCKET
+    bucket_name = bucket_override if bucket_override else BUCKET
     
     if prefix_override:
         s3_prefix = prefix_override
         if not s3_prefix.endswith('/') and s3_prefix:
             s3_prefix += '/'
     else:
-        # Build S3 prefix: games/breaker/{project_path}/
+        # Build S3 prefix: {S3_PREFIX}{project_path}/
         # Preserve folder structure
         # Check if path exists and is a directory
         if os.path.exists(local_path) and os.path.isdir(local_path):
             # For directories, append the directory name to the prefix
-            s3_prefix = DEFAULT_S3_PREFIX + project_path.replace('\\', '/')
+            s3_prefix = S3_PREFIX + project_path.replace('\\', '/')
             if not s3_prefix.endswith('/'):
                 s3_prefix += '/'
         elif os.path.exists(local_path) and os.path.isfile(local_path):
             # For files, the prefix is just the base prefix
             # The filename will be added during sync
-            s3_prefix = DEFAULT_S3_PREFIX
+            s3_prefix = S3_PREFIX
         else:
             # Path doesn't exist locally - determine if it's likely a directory or file
             # If it has a file extension and no slashes in the basename, treat as file
@@ -238,10 +237,10 @@ def parse_project_path(project_root, project_path, bucket_override=None, prefix_
             
             if is_likely_file:
                 # Treat as file - prefix is just the base prefix
-                s3_prefix = DEFAULT_S3_PREFIX
+                s3_prefix = S3_PREFIX
             else:
                 # Treat as directory - append the path to the prefix
-                s3_prefix = DEFAULT_S3_PREFIX + project_path_clean
+                s3_prefix = S3_PREFIX + project_path_clean
                 if not s3_prefix.endswith('/'):
                     s3_prefix += '/'
     
@@ -261,6 +260,13 @@ def scan_local_files(local_path):
     if not os.path.exists(local_path):
         return local_files
     
+    # Files to skip by name
+    skip_files = {
+        '.s3-sync-metadata.json',
+        'generate-index.js',
+        'README.md'
+    }
+    
     # File extensions to skip (use module-level constant)
     skip_extensions = SKIP_EXTENSIONS
     
@@ -269,7 +275,7 @@ def scan_local_files(local_path):
         filename = os.path.basename(local_path)
         # Skip if filename is in skip list or has a skip extension
         file_ext = os.path.splitext(filename)[1].lower()
-        if filename not in SKIP_FILES and file_ext not in skip_extensions:
+        if filename not in skip_files and file_ext not in skip_extensions:
             file_hash = calculate_local_etag(local_path)
             if file_hash:
                 file_size = os.path.getsize(local_path)
@@ -286,7 +292,7 @@ def scan_local_files(local_path):
             
             for file in files:
                 # Skip files by name
-                if file in SKIP_FILES:
+                if file in skip_files:
                     continue
                 
                 # Skip files by extension
@@ -648,31 +654,22 @@ def sync_to_s3(s3_client, bucket_name, local_dir, local_files, s3_objects, s3_pr
                 failed += 1
     
     # Delete orphaned files (exist in S3 but not locally)
-    # Also delete files in SKIP_EXTENSIONS and SKIP_FILES (should never be on S3)
     # Only consider files within the sync scope
+    # Also skip files with extensions we ignore (e.g., .psd files)
     orphaned_keys = []
     for rel_path, s3_info in s3_files.items():
         s3_key = s3_info['key']
         
-        # Only delete files within the sync scope
-        if sync_scope_prefix is not None and not s3_key.startswith(sync_scope_prefix):
+        # Skip files with ignored extensions (never delete these from S3)
+        file_ext = os.path.splitext(rel_path)[1].lower()
+        if file_ext in SKIP_EXTENSIONS:
             continue
         
-        file_ext = os.path.splitext(rel_path)[1].lower()
-        filename = os.path.basename(rel_path)
-        
-        # Delete files that should never be on S3 (SKIP_EXTENSIONS and SKIP_FILES)
-        should_delete = False
-        if file_ext in SKIP_EXTENSIONS:
-            should_delete = True
-        elif filename in SKIP_FILES:
-            should_delete = True
-        elif rel_path not in local_files:
-            # Also delete orphaned files (exist in S3 but not locally)
-            should_delete = True
-        
-        if should_delete:
-            orphaned_keys.append((s3_key, rel_path, s3_info['size']))
+        # Skip if exists locally
+        if rel_path not in local_files:
+            # Only delete files within the sync scope
+            if sync_scope_prefix is None or s3_key.startswith(sync_scope_prefix):
+                orphaned_keys.append((s3_key, rel_path, s3_info['size']))
     
     if orphaned_keys:
         print(f"\n🗑️  Deleting {len(orphaned_keys)} orphaned file(s)...")
@@ -712,8 +709,8 @@ def sync_to_s3(s3_client, bucket_name, local_dir, local_files, s3_objects, s3_pr
         # AND only if this is a directory sync (not a single file)
         if folders_deleted == 0:
             # Check if sync_scope_prefix represents a directory (not just a file)
-            # For directories, sync_scope_prefix ends with '/' (e.g., "games/breaker/test/")
-            # For files, sync_scope_prefix is the full S3 key without trailing '/' (e.g., "games/breaker/index2.html")
+            # For directories, sync_scope_prefix ends with '/' (e.g., "{S3_PREFIX}test/")
+            # For files, sync_scope_prefix is the full S3 key without trailing '/' (e.g., "{S3_PREFIX}index2.html")
             # We must explicitly check that sync_scope_prefix ends with '/' to ensure it's a directory
             is_directory_sync = False
             if sync_scope_prefix:
@@ -901,18 +898,10 @@ def sync_single_path(s3_client, project_root, project_path, bucket_override=None
     renames = {}
     
     # Only consider orphaned files within the sync scope
-    # Include files in SKIP_EXTENSIONS and SKIP_FILES (should be deleted from S3)
-    orphaned_files = []
-    for p in s3_files.keys():
-        file_ext = os.path.splitext(p)[1].lower()
-        filename = os.path.basename(p)
-        
-        # Include files that should never be on S3
-        if file_ext in SKIP_EXTENSIONS or filename in SKIP_FILES:
-            orphaned_files.append(p)
-        # Also include orphaned files (exist in S3 but not locally)
-        elif p not in local_files:
-            orphaned_files.append(p)
+    # Skip files with ignored extensions (e.g., .psd files - never delete these from S3)
+    orphaned_files = [p for p in s3_files.keys() 
+                     if p not in local_files 
+                     and os.path.splitext(p)[1].lower() not in SKIP_EXTENSIONS]
     
     # Track folder markers for preview
     folder_markers = []
@@ -1144,12 +1133,12 @@ Examples:
     parser.add_argument(
         '--bucket',
         default=None,
-        help=f'Override bucket name (default: {DEFAULT_BUCKET})'
+        help=f'Override bucket name (default: {BUCKET})'
     )
     parser.add_argument(
         '--prefix',
         default=None,
-        help=f'Override S3 prefix (default: {DEFAULT_S3_PREFIX})'
+        help=f'Override S3 prefix (default: {S3_PREFIX})'
     )
     parser.add_argument(
         '--region',
@@ -1204,9 +1193,9 @@ Examples:
     print("S3 BUCKET UPLOAD SYNC")
     print("=" * 70)
     print(f"Project root: {project_root}")
-    print(f"Bucket: {args.bucket if args.bucket else DEFAULT_BUCKET}")
+    print(f"Bucket: {args.bucket if args.bucket else BUCKET}")
     print(f"Region: {args.region}")
-    print(f"S3 base prefix: {args.prefix if args.prefix else DEFAULT_S3_PREFIX}")
+    print(f"S3 base prefix: {args.prefix if args.prefix else S3_PREFIX}")
     if args.dry_run:
         print(f"Mode: DRY RUN (preview only)")
     else:
@@ -1233,8 +1222,8 @@ Examples:
     total_failed = 0
     
     # Determine bucket and prefix for summary
-    bucket_name = args.bucket if args.bucket else DEFAULT_BUCKET
-    s3_base_prefix = args.prefix if args.prefix else DEFAULT_S3_PREFIX
+    bucket_name = args.bucket if args.bucket else BUCKET
+    s3_base_prefix = args.prefix if args.prefix else S3_PREFIX
     
     # If not --dry-run and not --yes, show all previews first, then ask once, then sync all
     if not args.dry_run and not args.yes:
@@ -1435,8 +1424,8 @@ Examples:
             print(f"⚠️  SYNC COMPLETED WITH {total_failed} FAILURES")
     print("=" * 70)
     print(f"✅ Project root: {project_root}")
-    print(f"✅ S3 bucket: {args.bucket if args.bucket else DEFAULT_BUCKET}")
-    print(f"✅ S3 base prefix: {args.prefix if args.prefix else DEFAULT_S3_PREFIX}")
+    print(f"✅ S3 bucket: {args.bucket if args.bucket else BUCKET}")
+    print(f"✅ S3 base prefix: {args.prefix if args.prefix else S3_PREFIX}")
     print(f"✅ Paths processed: {len(paths_to_sync)}")
     print(f"✅ Files uploaded: {total_uploaded}")
     print(f"✅ Files updated: {total_updated}")

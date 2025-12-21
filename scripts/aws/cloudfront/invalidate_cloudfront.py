@@ -40,10 +40,17 @@ USAGE:
 import sys
 import os
 import boto3
-from botocore.exceptions import ClientError, NoCredentialsError
+from botocore.exceptions import ClientError
 import argparse
 import time
 from datetime import datetime, timedelta
+
+# Import SSO authentication utility
+# Add parent directory (scripts/aws) to path to import aws_sso_auth
+_aws_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _aws_dir not in sys.path:
+    sys.path.insert(0, _aws_dir)
+from aws_sso_auth import ensure_sso_authenticated, get_boto3_session
 
 # Default CloudFront domain
 DEFAULT_CLOUDFRONT_DOMAIN = 'd2dtpxz4sf6hir.cloudfront.net'
@@ -64,18 +71,19 @@ if sys.platform == 'win32':
         pass
 
 def get_cloudfront_client(region='us-east-1'):
-    """Get CloudFront client."""
+    """Get CloudFront client using AWS SSO authentication."""
+    # Ensure SSO authentication is active
+    if not ensure_sso_authenticated():
+        print("❌ Error: Failed to authenticate with AWS SSO")
+        print("   Please ensure you have completed the SSO setup.")
+        return None
+    
     try:
+        # Get boto3 session with SSO profile
+        session = get_boto3_session()
         # CloudFront is a global service, but boto3 requires a region
         # We use us-east-1 as default
-        return boto3.client('cloudfront', region_name=region)
-    except NoCredentialsError:
-        print("❌ Error: AWS credentials not found.")
-        print("   Please configure AWS credentials using:")
-        print("   - AWS CLI: aws configure")
-        print("   - Environment variables: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY")
-        print("   - IAM role (if running on EC2)")
-        return None
+        return session.client('cloudfront', region_name=region)
     except Exception as e:
         print(f"❌ Error connecting to CloudFront: {e}")
         return None
@@ -442,14 +450,14 @@ Examples:
         normalized_paths.append(path)
     
     # Check if root invalidation is being performed
-    # If so, automatically add breaker invalidation to prevent MIME type issues
+    # If so, automatically add scratch-cards invalidation to prevent MIME type issues
     has_root_invalidation = any(path in ['/*', '/'] for path in normalized_paths)
     if has_root_invalidation:
-        breaker_path = '/games/breaker/*'
-        if breaker_path not in normalized_paths:
-            normalized_paths.append(breaker_path)
-            print("ℹ️  Root invalidation detected - automatically adding /games/breaker/*")
-            print("   This prevents MIME type errors for breaker files after root invalidation")
+        scratch_cards_path = '/games/scratch-cards/*'
+        if scratch_cards_path not in normalized_paths:
+            normalized_paths.append(scratch_cards_path)
+            print("ℹ️  Root invalidation detected - automatically adding /games/scratch-cards/*")
+            print("   This prevents MIME type errors for scratch-cards files after root invalidation")
     
     print("=" * 70)
     print("CLOUDFRONT INVALIDATION")
