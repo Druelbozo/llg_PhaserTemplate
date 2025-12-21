@@ -43,14 +43,16 @@ flowchart TD
 - Arranges UI elements horizontally with consistent spacing
 - Calculates spacing based on largest element height (not width)
 - Supports flexible positioning (anchor, verticalPosition, insetY)
+- Supports nested arrays for multiple groups with different anchors (1, 2, or 3 groups)
 - Handles multiple element types (buttons, widgets, textAreas)
 - Automatically extracts containers and dimensions from element result objects
 - Creates a container that groups all elements together
 
 ### Layout Group Structure
 
-Layout groups are composed of a container with all UI elements as children:
+Layout groups are composed of a container with all UI elements as children. For nested arrays, elements are grouped into sub-containers:
 
+**Flat Array Structure** (single group):
 ```
 Container (layoutGroup container)
 ├── Container (element 1 - e.g., soundButton)
@@ -59,11 +61,25 @@ Container (layoutGroup container)
 └── Container (element 4 - e.g., betWidget)
 ```
 
+**Nested Array Structure** (multiple groups):
+```
+Container (layoutGroup container)
+├── Container (left group container)
+│   ├── Container (element 1 - e.g., soundButton)
+│   └── Container (element 2 - e.g., infoButton)
+├── Container (center group container)
+│   └── Container (element 3 - e.g., betWidget)
+└── Container (right group container)
+    ├── Container (element 4 - e.g., dealButton)
+    └── Container (element 5 - e.g., balanceTextArea)
+```
+
 **Element Positioning**:
-- All elements are positioned horizontally with consistent spacing
-- Spacing is calculated as a percentage of the largest element's height
+- All elements are positioned horizontally with consistent spacing within their sub-group
+- Spacing is calculated as a percentage of the largest element's height (across all elements)
 - Elements maintain their individual origins (typically 0.5, 0.5 for center)
-- The layout container's center represents the group's position
+- Sub-groups are positioned at their assigned anchors (left, center, or right)
+- For flat arrays, the layout container's center represents the group's position
 
 ## Component Details
 
@@ -76,7 +92,8 @@ Container (layoutGroup container)
 **Key Features**:
 - Automatic spacing calculation based on largest element height
 - Supports buttons, widgets, and textAreas
-- Flexible horizontal alignment (center, left, right)
+- Flexible horizontal alignment (center, left, right) via `anchor` property
+- Supports nested arrays for multiple groups with different anchors (1, 2, or 3 groups)
 - Flexible vertical positioning (top, center, bottom)
 - Configurable spacing percentage
 - Automatic dimension extraction from element result objects
@@ -170,7 +187,9 @@ const betWidget = this.widgetFactory.createWidget({
 
 ### Step 2: Create Layout Group
 
-Use `LayoutGroupFactory.createLayoutGroup()` to arrange all elements:
+Use `LayoutGroupFactory.createLayoutGroup()` to arrange all elements. You can use either a flat array or nested arrays:
+
+#### Option A: Flat Array (Single Group)
 
 ```javascript
 import LayoutGroupFactory from '../utils/ui/factory/LayoutGroupFactory.js';
@@ -185,6 +204,24 @@ const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
     verticalPosition: 'bottom',  // Vertical position: 'top' | 'center' | 'bottom'
     insetY: 20,                 // Vertical inset from edge (in pixels)
     spacingPercent: 0.1         // Spacing as 10% of largest element height
+});
+```
+
+#### Option B: Nested Arrays (Multiple Groups with Different Anchors)
+
+```javascript
+import LayoutGroupFactory from '../utils/ui/factory/LayoutGroupFactory.js';
+
+// Three groups: left, center, right (anchor is ignored - automatically assigned)
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult, infoButtonResult],  // Left group
+    [betWidget],                             // Center group
+    [dealButtonResult, balanceTextArea]     // Right group
+], {
+    verticalPosition: 'bottom',  // Vertical position: 'top' | 'center' | 'bottom'
+    insetY: 20,                 // Vertical inset from edge (in pixels)
+    spacingPercent: 0.1         // Spacing as 10% of largest element height
+    // anchor is ignored when using nested arrays (2 or 3 sub-arrays)
 });
 ```
 
@@ -204,13 +241,18 @@ if (layoutGroup && layoutGroup.container) {
 
 #### Required Parameters
 - **`scene`** (Phaser.Scene): Phaser scene instance
-- **`elements`** (Array<Object>): Array of UI element result objects (buttons, widgets, textAreas)
+- **`elements`** (Array<Object> | Array<Array<Object>>): 
+  - **Flat array**: Single array of UI element result objects (buttons, widgets, textAreas)
+  - **Nested array**: Array of 1-3 sub-arrays, each containing UI element result objects
 
 #### Optional Parameters (layoutOptions)
 - **`anchor`** (string): Horizontal alignment. Default: `'center'`
   - `'center'`: Center the group horizontally
   - `'left'`: Align group to the left
   - `'right'`: Align group to the right
+  - **Note**: `anchor` is **ignored** when using nested arrays (2 or 3 sub-arrays). Anchor assignments are automatic:
+    - 2 sub-arrays: first = left, second = right
+    - 3 sub-arrays: first = left, second = center, third = right
 - **`verticalPosition`** (string): Vertical position. Default: `'bottom'`
   - `'top'`: Position at top of screen
   - `'center'`: Position at center of screen
@@ -219,15 +261,83 @@ if (layoutGroup && layoutGroup.container) {
   - For `'top'`: Distance from top edge
   - For `'bottom'`: Distance from bottom edge
   - For `'center'`: Not used (centered vertically)
+  - Also used as horizontal inset for left/right anchors
 - **`spacingPercent`** (number): Horizontal spacing between elements as percentage of largest element height. Default: `0.1` (10%)
   - Example: `0.1` = spacing is 10% of largest element height
   - Scales proportionally with element size
+  - Applies to spacing within each sub-array (for nested arrays)
+
+## Nested Arrays: Multiple Groups with Different Anchors
+
+LayoutGroupFactory supports nested arrays to create multiple groups with different anchor positions:
+
+### When to Use Nested Arrays
+
+- **1 sub-array**: Use `anchor` property as normal (same as flat array)
+- **2 sub-arrays**: Left and right groups (anchor ignored)
+- **3 sub-arrays**: Left, center, and right groups (anchor ignored)
+
+### Anchor Assignments
+
+When using nested arrays, anchor assignments are automatic:
+
+- **2 sub-arrays**: 
+  - First sub-array → **left** anchor
+  - Second sub-array → **right** anchor
+- **3 sub-arrays**:
+  - First sub-array → **left** anchor
+  - Second sub-array → **center** anchor
+  - Third sub-array → **right** anchor
+
+### Example: Three Groups (Left, Center, Right)
+
+```javascript
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult, infoButtonResult],  // Left group
+    [betWidget],                             // Center group
+    [dealButtonResult, balanceTextArea]     // Right group
+], {
+    verticalPosition: 'bottom',
+    insetY: 20,
+    spacingPercent: 0.1
+    // anchor is ignored - automatically: left, center, right
+});
+```
+
+### Example: Two Groups (Left, Right)
+
+```javascript
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult, infoButtonResult],  // Left group
+    [dealButtonResult, betWidget]          // Right group
+], {
+    verticalPosition: 'bottom',
+    insetY: 20,
+    spacingPercent: 0.1
+    // anchor is ignored - automatically: left, right
+});
+```
+
+### Example: Single Group (Uses anchor Property)
+
+```javascript
+const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult, infoButtonResult, dealButtonResult]  // Single group
+], {
+    anchor: 'center',  // Uses anchor property as normal
+    verticalPosition: 'bottom',
+    insetY: 20,
+    spacingPercent: 0.1
+});
+```
+
+**Note**: Flat arrays (non-nested) also work and are treated as a single group, using the `anchor` property as normal for backward compatibility.
 
 ## Positioning Details
 
 ### Horizontal Alignment (anchor)
 
-The `anchor` option controls how the layout group is positioned horizontally:
+The `anchor` option controls how the layout group is positioned horizontally (for flat arrays or single sub-array):
 
 #### `'center'` (Default)
 - Layout group is centered horizontally on screen
@@ -274,7 +384,7 @@ Elements are positioned within the layout container using their centers:
 
 ## Real-World Example: Complete Layout Setup
 
-From `src/scenes/Level.js`:
+From `src/scenes/Level.js` (using nested arrays for multiple groups):
 
 ```javascript
 import ButtonFactory from '../utils/ui/factory/ButtonFactory.js';
@@ -336,17 +446,16 @@ create() {
     });
 
     // Create layout group with all elements (buttons + widget + textArea)
+    // Using nested arrays: left group, center group, right group
     const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
-        soundButtonResult,
-        infoButtonResult,
-        dealButtonResult,
-        betWidget,
-        balanceTextArea
+        [soundButtonResult, infoButtonResult],  // Left group
+        [betWidget],                             // Center group
+        [dealButtonResult, balanceTextArea]     // Right group
     ], {
-        anchor: 'center',
         verticalPosition: 'bottom',
         insetY: 20,
         spacingPercent: 0.1
+        // anchor is ignored when using nested arrays (automatically: left, center, right)
     });
 
     // Add layout group container to scene
@@ -357,6 +466,33 @@ create() {
 ```
 
 ## Advanced Usage
+
+### Multiple Groups with Different Anchors
+
+Create layouts with groups positioned at different horizontal anchors:
+
+```javascript
+// Left and right groups
+const twoGroupLayout = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult, infoButtonResult],  // Left-aligned
+    [dealButtonResult, betWidget]          // Right-aligned
+], {
+    verticalPosition: 'bottom',
+    insetY: 20,
+    spacingPercent: 0.1
+});
+
+// Left, center, and right groups
+const threeGroupLayout = LayoutGroupFactory.createLayoutGroup(this, [
+    [soundButtonResult],                    // Left-aligned
+    [betWidget],                            // Center-aligned
+    [dealButtonResult, balanceTextArea]    // Right-aligned
+], {
+    verticalPosition: 'bottom',
+    insetY: 20,
+    spacingPercent: 0.1
+});
+```
 
 ### Mixed Element Types
 
@@ -460,8 +596,11 @@ betWidget.textArea.valueField.text = '10.00';
 6. **Container management**: LayoutGroupFactory handles container hierarchy - don't manually move elements between containers
 7. **Spacing percentage**: Use `spacingPercent` (0.05 to 0.2) for responsive spacing that scales with element size
 8. **Inset values**: Use `insetY` for consistent margins from screen edges
-9. **Element order**: Order elements in the array in the order you want them displayed (left to right)
+9. **Element order**: Order elements in the array in the order you want them displayed (left to right within each sub-array)
 10. **Access elements**: Use `layoutGroup.elements` to access original element result objects for updates
+11. **Nested arrays for multiple groups**: Use nested arrays when you need groups at different horizontal positions (left/center/right)
+12. **Flat arrays for single group**: Use flat arrays when all elements should be in one group with a single anchor
+13. **Anchor property**: Remember that `anchor` is ignored when using 2 or 3 nested sub-arrays - anchors are automatically assigned
 
 ## Common Patterns
 
@@ -519,14 +658,17 @@ Creates a layout group that arranges UI elements with even spacing.
 
 **Parameters:**
 - `scene` (Phaser.Scene): Phaser scene instance
-- `elements` (Array<Object>): Array of UI element result objects
+- `elements` (Array<Object> | Array<Array<Object>>): 
+  - **Flat array**: Single array of UI element result objects
+  - **Nested array**: Array of 1-3 sub-arrays, each containing UI element result objects
   - Buttons: Result from `ButtonFactory.createButton()`
   - Widgets: Result from `WidgetFactory.createWidget()`
   - TextAreas: Result from `TextAreaFactory.createTextArea()`
 - `layoutOptions` (Object, optional): Layout configuration
   - `anchor` (string, optional): Horizontal alignment. Default: `'center'`
+    - **Note**: Ignored when using nested arrays (2 or 3 sub-arrays) - anchors are automatically assigned
   - `verticalPosition` (string, optional): Vertical position. Default: `'bottom'`
-  - `insetY` (number, optional): Vertical inset from edge. Default: `0`
+  - `insetY` (number, optional): Vertical inset from edge (also horizontal inset for left/right anchors). Default: `0`
   - `spacingPercent` (number, optional): Spacing as % of largest height. Default: `0.1`
 
 **Returns:** `{container, elements, width, height} | null`

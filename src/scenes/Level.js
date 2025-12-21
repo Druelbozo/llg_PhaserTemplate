@@ -294,17 +294,24 @@ export default class Level extends Phaser.Scene {
 		this.balanceTextArea = balanceTextArea;
 
 		// Create layout group with all elements (buttons + widget + textArea)
+		// Using nested arrays: left group, center group, right group
 		const layoutGroup = LayoutGroupFactory.createLayoutGroup(this, [
-			soundButtonResult,
-			infoButtonResult,
-			dealButtonResult,
-			betWidget,
-			balanceTextArea
+			[
+				soundButtonResult,
+				infoButtonResult
+			],
+			[
+				betWidget
+			],
+			[
+				dealButtonResult,
+				balanceTextArea
+			]
 		], {
-			anchor: 'center',
 			verticalPosition: 'bottom',
 			insetY: 20,
 			spacingPercent: 0.1
+			// anchor is ignored when using nested arrays (automatically left/center/right)
 		});
 
 		// Add layout group container to scene

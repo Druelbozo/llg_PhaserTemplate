@@ -132,13 +132,77 @@ export default class LayoutGroupFactory {
     }
 
     /**
+     * Process a single sub-array of elements and return their layout data
+     * @private
+     * @param {Array<Object>} subArrayElements - Array of UI element result objects
+     * @param {number} spacingPercent - Spacing percentage for calculations
+     * @returns {Object|null} Object with {elementData, totalWidth, largestHeight, spacing} or null
+     */
+    static _processSubArray(subArrayElements, spacingPercent) {
+        if (!Array.isArray(subArrayElements) || subArrayElements.length === 0) {
+            return null;
+        }
+
+        const elementData = [];
+        let largestHeight = 0;
+
+        for (const element of subArrayElements) {
+            const container = LayoutGroupFactory._getElementContainer(element);
+            const dimensions = LayoutGroupFactory._getElementDimensions(element);
+
+            if (!container) {
+                console.warn('[LayoutGroupFactory] Element missing container/widget:', element);
+                continue;
+            }
+
+            if (!dimensions) {
+                console.warn('[LayoutGroupFactory] Could not determine dimensions for element:', element);
+                continue;
+            }
+
+            elementData.push({
+                element,
+                container,
+                width: dimensions.width,
+                height: dimensions.height
+            });
+
+            if (dimensions.height > largestHeight) {
+                largestHeight = dimensions.height;
+            }
+        }
+
+        if (elementData.length === 0) {
+            return null;
+        }
+
+        const spacing = largestHeight * spacingPercent;
+        
+        // Calculate total width of this sub-array
+        let totalWidth = 0;
+        for (let i = 0; i < elementData.length; i++) {
+            totalWidth += elementData[i].width;
+            if (i < elementData.length - 1) {
+                totalWidth += spacing;
+            }
+        }
+
+        return {
+            elementData,
+            totalWidth,
+            largestHeight,
+            spacing
+        };
+    }
+
+    /**
      * Create a layout group that arranges UI elements with even spacing
      * @param {Phaser.Scene} scene - Phaser scene instance
-     * @param {Array<Object>} elements - Array of UI element result objects (buttons, widgets, textAreas)
+     * @param {Array<Object>|Array<Array<Object>>} elements - Array of UI element result objects (buttons, widgets, textAreas) OR nested array of up to 3 sub-arrays
      * @param {Object} layoutOptions - Layout configuration
-     * @param {string} [layoutOptions.anchor='center'] - Horizontal alignment: 'center' | 'left' | 'right'
+     * @param {string} [layoutOptions.anchor='center'] - Horizontal alignment: 'center' | 'left' | 'right' (ignored if nested arrays provided)
      * @param {string} [layoutOptions.verticalPosition='bottom'] - Vertical position: 'top' | 'center' | 'bottom'
-     * @param {number} [layoutOptions.insetY=0] - Vertical inset from edge
+     * @param {number} [layoutOptions.insetY=0] - Vertical inset from edge (also used as horizontal inset for left/right anchors)
      * @param {number} [layoutOptions.spacingPercent=0.1] - Horizontal spacing between elements as percentage of largest element height (e.g., 0.1 = 10%)
      * @returns {Object|null} Layout group result object {container, elements, width, height} or null
      */
@@ -155,64 +219,60 @@ export default class LayoutGroupFactory {
             spacingPercent = 0.1
         } = layoutOptions;
 
-        // Extract containers and dimensions for all elements
-        const elementData = [];
-        let largestHeight = 0;
+        // Detect if elements is nested (check if first element is an array)
+        const isNested = Array.isArray(elements[0]);
+        
+        // Normalize to nested structure for consistent processing
+        let subArrays;
+        if (isNested) {
+            subArrays = elements;
+            // Validate nested structure (1, 2, or 3 sub-arrays)
+            if (subArrays.length < 1 || subArrays.length > 3) {
+                console.error('[LayoutGroupFactory] Nested arrays must have 1, 2, or 3 sub-arrays, got:', subArrays.length);
+                return null;
+            }
+        } else {
+            // Convert flat array to nested array for backward compatibility
+            subArrays = [elements];
+        }
 
-        for (const element of elements) {
-            const container = LayoutGroupFactory._getElementContainer(element);
-            const dimensions = LayoutGroupFactory._getElementDimensions(element);
+        // Process each sub-array
+        const groupData = [];
+        let globalLargestHeight = 0;
 
-            if (!container) {
-                console.warn('[LayoutGroupFactory] Element missing container/widget:', element);
+        for (let groupIndex = 0; groupIndex < subArrays.length; groupIndex++) {
+            const subArray = subArrays[groupIndex];
+            const processed = LayoutGroupFactory._processSubArray(subArray, spacingPercent);
+            
+            if (!processed) {
+                console.warn(`[LayoutGroupFactory] Sub-array ${groupIndex} is empty or invalid`);
                 continue;
             }
 
-            if (!dimensions) {
-                console.warn('[LayoutGroupFactory] Could not determine dimensions for element:', element);
-                continue;
-            }
-
-            console.log('[LayoutGroupFactory] Element:', {
-                label: element.label || element.widgetType || 'unknown',
-                container: container ? 'found' : 'missing',
-                width: dimensions.width,
-                height: dimensions.height,
-                containerX: container.x,
-                containerY: container.y,
-                hasBackground: !!(element.background || element.nineslice),
-                backgroundType: element.background ? element.background.type : (element.nineslice ? 'NineSlice' : 'none'),
-                containerListLength: container.list ? container.list.length : 0
-            });
-
-            elementData.push({
-                element,
-                container,
-                width: dimensions.width,
-                height: dimensions.height
-            });
-
-            // Track largest height for spacing calculation
-            if (dimensions.height > largestHeight) {
-                largestHeight = dimensions.height;
+            groupData.push(processed);
+            
+            if (processed.largestHeight > globalLargestHeight) {
+                globalLargestHeight = processed.largestHeight;
             }
         }
 
-        if (elementData.length === 0) {
-            console.error('[LayoutGroupFactory] No valid elements found');
+        if (groupData.length === 0) {
+            console.error('[LayoutGroupFactory] No valid elements found in any sub-array');
             return null;
         }
 
-        // Calculate spacing based on largest element HEIGHT (not width)
-        // All elements should be the same height, so spacing will be consistent
-        const spacing = largestHeight * spacingPercent;
-        
-        console.log('[LayoutGroupFactory] Spacing calculation:', {
-            largestHeight: largestHeight,
-            spacingPercent: spacingPercent,
-            calculatedSpacing: spacing,
-            elementHeights: elementData.map(e => ({ label: e.element.label || e.element.widgetType || 'unknown', height: e.height }))
-        });
+        // Determine anchor assignments based on number of groups
+        let groupAnchors;
+        if (!isNested || groupData.length === 1) {
+            // Single group: use anchor property
+            groupAnchors = [anchor];
+        } else if (groupData.length === 2) {
+            // Two groups: left and right (ignore anchor property)
+            groupAnchors = ['left', 'right'];
+        } else {
+            // Three groups: left, center, right (ignore anchor property)
+            groupAnchors = ['left', 'center', 'right'];
+        }
 
         // Calculate vertical position
         let groupY;
@@ -224,95 +284,97 @@ export default class LayoutGroupFactory {
             groupY = scene.scale.height - insetY;
         }
 
-        // Pre-calculate total group width for centering
-        let totalGroupWidth = 0;
-        for (let i = 0; i < elementData.length; i++) {
-            totalGroupWidth += elementData[i].width;
-            if (i < elementData.length - 1) {
-                totalGroupWidth += spacing;
-            }
-        }
+        // Adjust container Y position for origin (0.5, 0.5)
+        const containerY = groupY - (globalLargestHeight / 2);
 
-        // Calculate container X position based on anchor
-        let containerX = 0;
-        if (anchor === 'left') {
-            containerX = totalGroupWidth / 2 + insetY; // Use insetY as horizontal inset too
-        } else if (anchor === 'right') {
-            containerX = scene.scale.width - (totalGroupWidth / 2) - insetY;
-        } else { // 'center'
-            containerX = scene.scale.width / 2;
-        }
-
-        // Adjust container Y position for origin (0.5, 1.0) - bottom-center
-        // Container's default origin is (0.5, 0.5), so we need to shift down by half the height
-        const containerY = groupY - (largestHeight / 2);
-
-        // Create layout group container at calculated position
-        const layoutContainer = scene.add.container(containerX, containerY);
+        // Create main layout group container
+        const layoutContainer = scene.add.container(0, containerY);
         layoutContainer.label = 'layoutGroup';
 
-        // Add all element containers to the layout group container FIRST
-        // This ensures they're in the container's coordinate space before positioning
-        elementData.forEach((elementInfo, index) => {
-            const container = elementInfo.container;
-            
-            // Make sure container is not already in another container
-            if (container.parentContainer) {
-                container.parentContainer.remove(container);
+        // Position each group according to its anchor
+        for (let groupIndex = 0; groupIndex < groupData.length; groupIndex++) {
+            const group = groupData[groupIndex];
+            const groupAnchor = groupAnchors[groupIndex];
+
+            // Calculate group X position based on anchor
+            let groupX = 0;
+            if (groupAnchor === 'left') {
+                groupX = group.totalWidth / 2 + insetY;
+            } else if (groupAnchor === 'right') {
+                groupX = scene.scale.width - (group.totalWidth / 2) - insetY;
+            } else { // 'center'
+                groupX = scene.scale.width / 2;
             }
-            
-            // Add to layout container (Phaser will automatically remove from scene if needed)
-            layoutContainer.add(container);
-        });
 
-        // Position elements relative to container (container center is at 0,0 in local space)
-        // Since elements have origin (0.5, 0.5), their position represents their center
-        let currentX = -totalGroupWidth / 2; // Start at left edge of group
-        for (let i = 0; i < elementData.length; i++) {
-            const elementInfo = elementData[i];
-            const elementWidth = elementInfo.width;
+            // Create sub-container for this group
+            const groupContainer = scene.add.container(groupX, 0);
+            groupContainer.label = `layoutGroup_${groupAnchor}`;
 
-            // Position element center at currentX + half width
-            // Reset any previous position offset from ButtonFactory origin calculation
-            const newX = currentX + (elementWidth / 2);
-            elementInfo.container.x = newX;
-            elementInfo.container.y = 0; // Elements are vertically centered in container
-
-            const spacingBefore = i === 0 ? 0 : spacing;
-            const spacingAfter = i < elementData.length - 1 ? spacing : 0;
-            
-            // Calculate actual visual edges for debugging
-            const leftEdge = newX - (elementWidth / 2);
-            const rightEdge = newX + (elementWidth / 2);
-            const nextLeftEdge = i < elementData.length - 1 ? (currentX + elementWidth + spacing) : null;
-            const actualGap = nextLeftEdge !== null ? (nextLeftEdge - rightEdge) : null;
-            
-            console.log('[LayoutGroupFactory] Positioning element:', {
-                index: i,
-                label: elementInfo.element.label || elementInfo.element.widgetType || 'unknown',
-                width: elementWidth,
-                height: elementInfo.height,
-                centerX: newX,
-                leftEdge: leftEdge,
-                rightEdge: rightEdge,
-                spacing: spacing,
-                nextLeftEdge: nextLeftEdge,
-                actualGap: actualGap
+            // Add all element containers to the group container
+            group.elementData.forEach((elementInfo) => {
+                const container = elementInfo.container;
+                
+                // Make sure container is not already in another container
+                if (container.parentContainer) {
+                    container.parentContainer.remove(container);
+                }
+                
+                // Add to group container
+                groupContainer.add(container);
             });
 
-            // Move to next position
-            currentX += elementWidth + spacing;
+            // Position elements within the group (relative to group container)
+            let currentX = -group.totalWidth / 2; // Start at left edge of group
+            for (let i = 0; i < group.elementData.length; i++) {
+                const elementInfo = group.elementData[i];
+                const elementWidth = elementInfo.width;
+
+                // Position element center at currentX + half width
+                const newX = currentX + (elementWidth / 2);
+                elementInfo.container.x = newX;
+                elementInfo.container.y = 0; // Elements are vertically centered
+
+                console.log('[LayoutGroupFactory] Positioning element in group:', {
+                    groupIndex: groupIndex,
+                    groupAnchor: groupAnchor,
+                    elementIndex: i,
+                    label: elementInfo.element.label || elementInfo.element.widgetType || 'unknown',
+                    width: elementWidth,
+                    height: elementInfo.height,
+                    centerX: newX,
+                    groupContainerX: groupX
+                });
+
+                // Move to next position
+                currentX += elementWidth + group.spacing;
+            }
+
+            // Add group container to main layout container
+            layoutContainer.add(groupContainer);
+        }
+
+        // Calculate total width (distance from leftmost to rightmost group edges)
+        let totalWidth = 0;
+        if (groupData.length === 1) {
+            totalWidth = groupData[0].totalWidth;
+        } else {
+            // Calculate span from leftmost group left edge to rightmost group right edge
+            const leftGroup = groupData[0];
+            const rightGroup = groupData[groupData.length - 1];
+            const leftGroupX = leftGroup.totalWidth / 2 + insetY;
+            const rightGroupX = scene.scale.width - (rightGroup.totalWidth / 2) - insetY;
+            totalWidth = rightGroupX + (rightGroup.totalWidth / 2) - (leftGroupX - (leftGroup.totalWidth / 2));
         }
 
         // Set container dimensions for reference
-        layoutContainer.width = totalGroupWidth;
-        layoutContainer.height = largestHeight;
+        layoutContainer.width = totalWidth;
+        layoutContainer.height = globalLargestHeight;
 
         return {
             container: layoutContainer,
             elements: elements, // Original elements for reference
-            width: totalGroupWidth,
-            height: largestHeight
+            width: totalWidth,
+            height: globalLargestHeight
         };
     }
 }
