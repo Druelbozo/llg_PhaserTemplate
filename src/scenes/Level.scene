@@ -13,19 +13,6 @@
     },
     "displayList": [
         {
-            "type": "Image",
-            "id": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
-            "label": "background",
-            "scope": "CLASS",
-            "texture": {
-                "key": "background"
-            },
-            "x": 540,
-            "y": 960,
-            "originX": 0.5,
-            "originY": 0.5
-        },
-        {
             "type": "Container",
             "id": "b3026a07-4b79-4da6-8f65-7d08146219e3",
             "label": "dealButton",

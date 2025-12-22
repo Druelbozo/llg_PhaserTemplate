@@ -34,11 +34,6 @@
                 "url": "assets/Images/UI/Icons/icon_info_128.png",
                 "key": "icon_info_128",
                 "type": "image"
-            },
-            {
-                "url": "assets/Images/backgrounds/background-cloth-plain.png",
-                "key": "background",
-                "type": "image"
             }
         ]
     },

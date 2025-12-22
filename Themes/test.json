@@ -21,11 +21,6 @@
       }
     ]
   },
-  "images": {
-    "background": {
-      "imageKey": "background-cloth-plain"
-    }
-  },
   "buttons": {
     "color": "#5700b9",
     "contentColor": "#ffffff",
